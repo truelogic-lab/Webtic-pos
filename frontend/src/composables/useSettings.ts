@@ -1,0 +1,31 @@
+import { reactive } from 'vue'
+import api from '../services/api'
+
+const state = reactive({
+  company_name: 'Webtic POS',
+  logo_path: null as string | null,
+  phone: '+254 700 000 000',
+  address: 'Nairobi, Kenya',
+  receipt_footer: 'Thank you for dining with us!',
+  tax_rate: 16,
+  show_tax: true,
+  show_discount: true,
+  isLoaded: false
+})
+
+export function useSettings() {
+  const fetchSettings = async () => {
+    try {
+      const res = await api.get('/public-settings')
+      Object.assign(state, res.data, { isLoaded: true })
+    } catch (err) {
+      console.error('Failed to load global settings')
+    }
+  }
+
+  const updateSettings = (newSettings: any) => {
+    Object.assign(state, newSettings)
+  }
+
+  return { settings: state, fetchSettings, updateSettings }
+}
