@@ -53,7 +53,7 @@ class OrderController extends Controller
         $taxRate = (float)($settings->tax_rate ?? 16);
 
         // 4. Transaction with row locking
-        return DB::transaction(function () use ($validated, $taxRate, $register, $status, $discount) {
+        return DB::transaction(function () use ($request, $validated, $taxRate, $register, $status, $discount) {
             
             // CRITICAL: Lock products to prevent concurrent stock depletion
             $productIds = collect($validated['items'])->pluck('menu_item_id')->unique();
