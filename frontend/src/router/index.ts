@@ -25,6 +25,17 @@ import PurchasesPage from '../views/app/PurchasesPage.vue'
 import UnitsPage from '../views/app/UnitsPage.vue'
 import FormulasPage from '../views/app/FormulasPage.vue'
 import ShiftHistoryPage from '../views/app/ShiftHistoryPage.vue'
+import CashFlowPage from '../views/app/CashFlowPage.vue'
+import DailyReportPage from '../views/app/DailyReportPage.vue'
+import CustomersPage from '../views/app/CustomersPage.vue'
+import SuppliersPage from '../views/app/SuppliersPage.vue'
+import InventoryPage from '../views/app/InventoryPage.vue'
+import PaymentsPage from '../views/app/PaymentsPage.vue'
+import KitchenPage from '../views/app/KitchenPage.vue'
+import TablesPage from '../views/app/TablesPage.vue'
+import HeldOrdersPage from '../views/app/HeldOrdersPage.vue'
+import BalanceSheetPage from '../views/app/BalanceSheetPage.vue'
+import AuditLogPage from '../views/app/AuditLogPage.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -50,10 +61,18 @@ const router = createRouter({
       children: [
         { path: '', name: 'dashboard', component: DashboardPage, meta: { role: 'admin' } },
         { path: 'new-order', name: 'new-order', component: NewOrderPage },
+        { path: 'kitchen', name: 'kitchen', component: KitchenPage },
+        { path: 'held-orders', name: 'held-orders', component: HeldOrdersPage },
         { path: 'shift-history', name: 'shift-history', component: ShiftHistoryPage },
+        { path: 'cash-flow', name: 'cash-flow', component: CashFlowPage, meta: { role: 'admin' } },
+        { path: 'daily-report', name: 'daily-report', component: DailyReportPage, meta: { role: 'admin' } },
         { path: 'orders', name: 'orders', component: OrdersPage, meta: { role: 'admin' } },
         { path: 'menu', name: 'menu', component: MenuItemsPage, meta: { role: 'admin' } },
+        { path: 'inventory', name: 'inventory', component: InventoryPage, meta: { role: 'admin' } },
+        { path: 'tables', name: 'tables', component: TablesPage, meta: { role: 'admin' } },
         { path: 'reports', name: 'reports', component: ReportsPage, meta: { role: 'admin' } },
+        { path: 'balance-sheet', name: 'balance-sheet', component: BalanceSheetPage, meta: { role: 'admin' } },
+        { path: 'audit-log', name: 'audit-log', component: AuditLogPage, meta: { role: 'admin' } },
         { path: 'staff', name: 'staff', component: StaffPage, meta: { role: 'admin' } },
         { path: 'settings', name: 'settings', component: SettingsPage, meta: { role: 'admin' } },
         { path: 'notifications', name: 'notifications', component: NotificationsPage, meta: { role: 'admin' } },
@@ -61,6 +80,9 @@ const router = createRouter({
         { path: 'purchases', name: 'purchases', component: PurchasesPage, meta: { role: 'admin' } },
         { path: 'units', name: 'units', component: UnitsPage, meta: { role: 'admin' } },
         { path: 'formulas', name: 'formulas', component: FormulasPage, meta: { role: 'admin' } },
+        { path: 'customers', name: 'customers', component: CustomersPage, meta: { role: 'admin' } },
+        { path: 'suppliers', name: 'suppliers', component: SuppliersPage, meta: { role: 'admin' } },
+        { path: 'payments', name: 'payments', component: PaymentsPage, meta: { role: 'admin' } },
       ]
     }
   ],
