@@ -13,53 +13,128 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\UnitController;
 use App\Http\Controllers\Api\RegisterController;
+use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\SupplierController;
+use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\CashFlowController;
+use App\Http\Controllers\Api\DailyReportController;
+use App\Http\Controllers\Api\InventoryController;
+use App\Http\Controllers\Api\KitchenController;
+use App\Http\Controllers\Api\RestaurantTableController;
+use App\Http\Controllers\Api\BalanceSheetController;
 
+/*
+|--------------------------------------------------------------------------
+| PUBLIC ROUTES (No auth required)
+|--------------------------------------------------------------------------
+*/
 Route::post('/login', [AuthController::class, 'login']);
+
 Route::get('/public-settings', function () {
-    return \App\Models\Setting::select('company_name', 'logo_path', 'phone', 'address', 'receipt_footer', 'tax_rate', 'show_tax', 'show_discount')->first() 
+    return \App\Models\Setting::select('company_name', 'logo_path', 'phone', 'address', 'receipt_footer', 'tax_rate', 'show_tax', 'show_discount')->first()
         ?? response()->json(['company_name' => 'Webtic POS']);
 });
 
+/*
+|--------------------------------------------------------------------------
+| AUTHENTICATED ROUTES (Any logged-in user)
+|--------------------------------------------------------------------------
+*/
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
-    
-    Route::apiResource('menu-items', MenuItemController::class);
-    Route::apiResource('categories', CategoryController::class)->only(['index', 'store', 'destroy']);
-    Route::apiResource('units', UnitController::class)->only(['index', 'store']);
-    Route::apiResource('orders', OrderController::class)->only(['index', 'store']);
-    Route::apiResource('expenses', ExpenseController::class)->only(['index', 'store', 'destroy']);
-    Route::apiResource('purchases', PurchaseController::class)->only(['index', 'store']);
-    Route::apiResource('users', UserController::class)->except(['show']);
-    
-    Route::get('/dashboard', [DashboardController::class, 'stats']);
+
+    // Cashier-accessible endpoints
+    Route::get('/menu-items', [MenuItemController::class, 'index']);
+    Route::get('/categories', [CategoryController::class, 'index']);
+    Route::get('/units', [UnitController::class, 'index']);
+    Route::get('/tables', [RestaurantTableController::class, 'index']);
     Route::get('/settings', [SettingController::class, 'show']);
-    Route::post('/settings', [SettingController::class, 'update']);
 
-    Route::get('/notifications', [NotificationController::class, 'index']);
-    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);
-    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
+    // Orders: anyone can create and view their own, only admin can list all
+    Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/orders/held', [OrderController::class, 'held']);
+    Route::get('/orders/{id}/resume', [OrderController::class, 'resume']);
+    Route::delete('/orders/{id}/cancel', [OrderController::class, 'cancelHeld']);
 
+    // Kitchen: everyone can see pending orders
+    Route::get('/kitchen', [KitchenController::class, 'index']);
+    Route::post('/kitchen/{order}/done', [KitchenController::class, 'markDone']);
+
+    // Register: user-specific (anyone can manage their own)
     Route::get('/register/current', [RegisterController::class, 'current']);
     Route::post('/register/open', [RegisterController::class, 'open']);
     Route::post('/register/{register}/close', [RegisterController::class, 'close']);
+    Route::get('/register/history', [RegisterController::class, 'history']);
+
+    // Expenses: cashiers can create/view, only admin can delete
+    Route::get('/expenses', [ExpenseController::class, 'index']);
+    Route::post('/expenses', [ExpenseController::class, 'store']);
+    Route::get('/expense-categories', [\App\Http\Controllers\Api\ExpenseCategoryController::class, 'index']);
+    Route::post('/expense-categories', [\App\Http\Controllers\Api\ExpenseCategoryController::class, 'store']);
+
+    // Notifications: user-specific
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
 });
 
-// Register Management (Appended)
-Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/register/current', [\App\Http\Controllers\Api\RegisterController::class, 'current']);
-    Route::post('/register/open', [\App\Http\Controllers\Api\RegisterController::class, 'open']);
-    Route::post('/register/{register}/close', [\App\Http\Controllers\Api\RegisterController::class, 'close']);
-    Route::get('/register/history', [\App\Http\Controllers\Api\RegisterController::class, 'history']);
+/*
+|--------------------------------------------------------------------------
+| ADMIN-ONLY ROUTES
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    // Dashboard & Financial Reports
+    Route::get('/dashboard', [DashboardController::class, 'stats']);
+    Route::get('/reports/summary', [ReportController::class, 'summary']);
+    Route::get('/reports/cash-flow', [CashFlowController::class, 'index']);
+    Route::get('/reports/daily', [DailyReportController::class, 'show']);
+    Route::get('/payments', [PaymentController::class, 'index']);
+    Route::get('/balance-sheet', [BalanceSheetController::class, 'index']);
+    Route::get('/inventory', [InventoryController::class, 'index']);
+
+    // Full Order History (all sales)
+    Route::get('/orders', [OrderController::class, 'index']);
+
+    // Menu Management
+    Route::post('/menu-items', [MenuItemController::class, 'store']);
+    Route::post('/menu-items/{menuItem}', [MenuItemController::class, 'update']);
+    Route::delete('/menu-items/{menuItem}', [MenuItemController::class, 'destroy']);
+    Route::post('/categories', [CategoryController::class, 'store']);
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
+    Route::post('/units', [UnitController::class, 'store']);
+
+    // Tables
+    Route::post('/tables', [RestaurantTableController::class, 'store']);
+    Route::post('/tables/{table}', [RestaurantTableController::class, 'update']);
+    Route::delete('/tables/{table}', [RestaurantTableController::class, 'destroy']);
+    Route::post('/tables/{table}/clear', [RestaurantTableController::class, 'clear']);
+
+    // Purchases
+    Route::get('/purchases', [PurchaseController::class, 'index']);
+    Route::post('/purchases', [PurchaseController::class, 'store']);
+
+    // Customers & Suppliers
+    Route::apiResource('customers', CustomerController::class);
+    Route::apiResource('suppliers', SupplierController::class);
+
+    // Staff Management
+    Route::apiResource('users', UserController::class)->except(['show']);
+
+    // System Settings (only admin can change)
+    Route::post('/settings', [SettingController::class, 'update']);
+
+    // Delete expenses (only admin)
+    Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy']);
 });
 
-Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/register/history', [\App\Http\Controllers\Api\RegisterController::class, 'history']);
+Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    Route::get('/audit-logs', function () {
+        return \App\Models\AuditLog::with('user')->latest()->take(200)->get();
+    });
 });
 
-Route::middleware('auth:sanctum')->group(function () {
-    Route::apiResource('expense-categories', \App\Http\Controllers\Api\ExpenseCategoryController::class)->only(['index', 'store']);
-});
-
-Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/reports/summary', [\App\Http\Controllers\Api\ReportController::class, 'summary']);
+Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    Route::post('/payments/{order}/verify', [\App\Http\Controllers\Api\PaymentController::class, 'verify']);
 });

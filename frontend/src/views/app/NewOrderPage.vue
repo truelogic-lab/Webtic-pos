@@ -80,89 +80,55 @@
       </div>
 
       <div class="p-3 bg-light border-top mt-auto">
+        <!-- Table Selector -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold small text-secondary mb-1">Order For</label>
+          <select class="form-select fw-bold" v-model="tableNumber">
+            <option value="Takeaway">Takeaway (No Table)</option>
+            <option v-for="t in tables" :key="t.id" :value="t.name">{{ t.name }}</option>
+          </select>
+        </div>
+
         <div class="d-flex justify-content-between mb-1"><span class="text-secondary small">Subtotal</span><span class="fw-semibold text-dark small">KSh {{ subtotal }}</span></div>
         <div v-if="settings.show_tax" class="d-flex justify-content-between mb-1"><span class="text-secondary small">Tax ({{ settings.tax_rate }}%)</span><span class="fw-semibold text-dark small">KSh {{ tax }}</span></div>
         <hr class="my-2" />
-        <div class="d-flex justify-content-between align-items-center mb-2">
+        
+        <div class="d-flex justify-content-between align-items-center mb-3">
           <h6 class="fw-bold mb-0 text-dark">Total</h6>
           <h5 class="fw-bold mb-0 text-primary">KSh {{ total }}</h5>
         </div>
 
-        <div class="mb-2">
+        <div class="d-flex bg-white border rounded-3 p-1 mb-3">
+          <button class="btn btn-sm flex-grow-1 fw-bold" :class="paymentMethod === 'cash' ? 'btn-dark' : 'text-secondary'" @click="paymentMethod = 'cash'">
+            <i class="ri-money-dollar-circle-line me-1"></i> Cash
+          </button>
+          <button class="btn btn-sm flex-grow-1 fw-bold" :class="paymentMethod === 'mpesa' ? 'btn-success' : 'text-secondary'" @click="paymentMethod = 'mpesa'">
+            <i class="ri-smartphone-line me-1"></i> M-Pesa
+          </button>
+        </div>
+
+        <div v-if="paymentMethod === 'cash'" class="mb-3">
           <div class="input-group shadow-sm rounded-3 overflow-hidden" :class="{'border border-danger': cashReceived !== null && cashReceived < total && cashReceived > 0}">
             <span class="input-group-text bg-white border-end-0 fw-bold text-secondary small">KSh</span>
             <input type="number" class="form-control border-start-0 ps-0 fw-bold fs-5" placeholder="Cash received" v-model.number="cashReceived" min="0" />
           </div>
         </div>
 
-        <div class="d-flex justify-content-between align-items-center mb-2 p-2 rounded-3" :class="changeAmount >= 0 ? 'bg-success bg-opacity-10' : 'bg-danger bg-opacity-10'">
-          <span class="fw-bold small" :class="changeAmount >= 0 ? 'text-success' : 'text-danger'">Change</span>
-          <h6 class="fw-bold mb-0" :class="changeAmount >= 0 ? 'text-success' : 'text-danger'">KSh {{ changeAmount >= 0 ? changeAmount : 0 }}</h6>
+        <div v-if="paymentMethod === 'mpesa'" class="mb-3">
+          <div class="input-group shadow-sm rounded-3 overflow-hidden">
+            <span class="input-group-text bg-white border-end-0 fw-bold text-success"><i class="ri-smartphone-line"></i></span>
+            <input type="tel" class="form-control border-start-0 ps-0 fw-bold" placeholder="Customer Phone (07XX...)" v-model="mpesaNumber" maxlength="10" />
+          </div>
         </div>
         
         <div class="d-flex gap-2">
           <button class="btn btn-outline-danger btn-sm w-25 fw-medium" @click="clearCart" :disabled="cart.length === 0">Clear</button>
-          <button class="btn btn-primary w-75 fw-bold" @click="checkout" :disabled="cart.length === 0 || cashReceived === null || cashReceived < total || loading || !currentRegister">
-            {{ loading ? 'Processing...' : 'Pay' }} <i class="ri-check-double-line ms-1"></i>
+          <button class="btn btn-warning w-25 fw-bold" @click="holdOrder" :disabled="cart.length === 0 || holding">
+            {{ holding ? '...' : 'Hold' }}
           </button>
-        </div>
-        <div v-if="!currentRegister" class="text-center mt-2">
-          <small class="text-danger fw-medium">Please open a register to start selling.</small>
-        </div>
-      </div>
-    </div>
-
-    <!-- Register Open Modal -->
-    <div v-if="showOpenRegisterModal" class="modal fade show d-block" style="background: rgba(15,23,42,0.7);" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 text-center p-5">
-          <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center mx-auto mb-4" style="width: 80px; height: 80px;">
-            <i class="ri-wallet-3-line fs-1"></i>
-          </div>
-          <h3 class="fw-bold mb-2">Open Register</h3>
-          <p class="text-secondary mb-4">Enter the starting cash float in the drawer.</p>
-          
-          <div class="input-group input-group-lg mb-4">
-            <span class="input-group-text bg-light border-end-0 fw-bold">KSh</span>
-            <input type="number" class="form-control bg-light border-start-0 fw-bold fs-4" v-model.number="openingFloat" placeholder="0" min="0" />
-          </div>
-          
-          <button class="btn btn-primary btn-lg w-100 fw-bold" @click="openRegister" :disabled="openingFloat === null || openingFloat < 0 || openingReg">
-            {{ openingReg ? 'Opening...' : 'Open Register' }}
+          <button class="btn btn-primary w-50 fw-bold" @click="checkout" :disabled="!canCheckout || loading">
+            {{ loading ? '...' : 'Pay' }} <i class="ri-check-double-line ms-1"></i>
           </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Register Close Modal -->
-    <div v-if="showCloseRegisterModal" class="modal fade show d-block" style="background: rgba(15,23,42,0.7);" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 p-4">
-          <div class="text-center mb-4">
-            <div class="bg-danger bg-opacity-10 text-danger rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
-              <i class="ri-close-circle-line fs-1"></i>
-            </div>
-            <h4 class="fw-bold mb-1">Close Register</h4>
-            <p class="text-secondary small">Enter the actual cash counted in the drawer.</p>
-          </div>
-
-          <div class="bg-light rounded-3 p-3 mb-4">
-            <div class="d-flex justify-content-between mb-2 small"><span class="text-secondary">Opening Float</span><span class="fw-bold">KSh {{ currentRegister?.opening_float?.toLocaleString() }}</span></div>
-            <div class="d-flex justify-content-between mb-2 small"><span class="text-secondary">Expected Cash</span><span class="fw-bold">KSh {{ closeCalc.expected.toLocaleString() }}</span></div>
-            <div class="d-flex justify-content-between small"><span class="text-secondary">Difference</span><span class="fw-bold" :class="closeCalc.diff >= 0 ? 'text-success' : 'text-danger'">KSh {{ closeCalc.diff.toLocaleString() }}</span></div>
-          </div>
-
-          <div class="input-group input-group-lg mb-4">
-            <span class="input-group-text bg-light border-end-0 fw-bold">KSh</span>
-            <input type="number" class="form-control bg-light border-start-0 fw-bold fs-4" v-model.number="closingCash" placeholder="0" min="0" />
-          </div>
-
-          <div class="d-flex gap-2">
-            <button class="btn btn-light w-50 fw-medium" @click="showCloseRegisterModal = false">Cancel</button>
-            <button class="btn btn-danger w-50 fw-bold" @click="closeRegister" :disabled="closingCash === null || closingCash < 0 || closingReg">
-              {{ closingReg ? 'Closing...' : 'Close Register' }}
-            </button>
-          </div>
         </div>
       </div>
     </div>
@@ -180,6 +146,7 @@
           <div class="small mb-3">
             <div class="d-flex justify-content-between mb-1"><span>Receipt:</span><span>{{ receipt.reference }}</span></div>
             <div class="d-flex justify-content-between mb-1"><span>Date:</span><span>{{ new Date().toLocaleString() }}</span></div>
+            <div class="d-flex justify-content-between"><span>Method:</span><span class="text-uppercase fw-bold">{{ receipt.payment_method }}</span></div>
           </div>
           <hr class="my-3" style="border-style: dashed;" />
           <div class="mb-3">
@@ -196,8 +163,8 @@
             <div class="d-flex justify-content-between mb-1"><span>Subtotal:</span><span>KSh {{ receipt.subtotal }}</span></div>
             <div v-if="settings.show_tax" class="d-flex justify-content-between mb-1"><span>Tax:</span><span>KSh {{ receipt.tax }}</span></div>
             <div class="d-flex justify-content-between fw-bold fs-5 mt-2"><span>TOTAL:</span><span>KSh {{ receipt.total }}</span></div>
-            <div class="d-flex justify-content-between mt-2"><span>Cash:</span><span>KSh {{ receipt.cash_received }}</span></div>
-            <div class="d-flex justify-content-between"><span>Change:</span><span>KSh {{ receipt.change_amount }}</span></div>
+            <div v-if="receipt.payment_method === 'cash'" class="d-flex justify-content-between mt-2"><span>Cash:</span><span>KSh {{ receipt.cash_received }}</span></div>
+            <div v-if="receipt.payment_method === 'cash'" class="d-flex justify-content-between"><span>Change:</span><span>KSh {{ receipt.change_amount }}</span></div>
           </div>
           <hr class="my-3" style="border-style: dashed;" />
           <div class="text-center small text-secondary mt-3"><p class="mb-1">{{ settings.receipt_footer }}</p></div>
@@ -208,7 +175,6 @@
         </div>
       </div>
     </div>
-
   </div>
 </template>
 
@@ -228,84 +194,37 @@ const products = ref<any[]>([])
 const fetching = ref(true)
 const cart = ref<any[]>([])
 const cashReceived = ref<number | null>(null)
+const mpesaNumber = ref('')
+const paymentMethod = ref<'cash' | 'mpesa'>('cash')
 const loading = ref(false)
+const holding = ref(false)
 const showReceipt = ref(false)
 const receipt = ref<any>({})
-
-// Register state
-const currentRegister = ref<any>(null)
-const showOpenRegisterModal = ref(false)
-const showCloseRegisterModal = ref(false)
-const openingFloat = ref<number | null>(null)
-const closingCash = ref<number | null>(null)
-const openingReg = ref(false)
-const closingReg = ref(false)
-
-// For close register calculation
-const closeCalc = computed(() => {
-  if (!currentRegister.value) return { expected: 0, diff: 0 }
-  const exp = parseFloat(currentRegister.value.opening_float)
-  const diff = (closingCash.value || 0) - exp
-  return { expected: exp, diff }
-})
+const tables = ref<any[]>([])
+const tableNumber = ref('Takeaway')
 
 const fetchData = async () => {
   fetching.value = true
   try {
-    const [pRes, cRes] = await Promise.all([api.get('/menu-items'), api.get('/categories')])
+    const [pRes, cRes, tRes] = await Promise.all([
+      api.get('/menu-items'), 
+      api.get('/categories'),
+      api.get('/tables')
+    ])
     products.value = pRes.data
     categories.value = cRes.data
+    tables.value = tRes.data
   } catch (err) { showAlert('Failed to load data.', 'danger') } 
   finally { fetching.value = false }
-}
-
-const fetchRegister = async () => {
-  try {
-    const res = await api.get('/register/current')
-    currentRegister.value = res.data
-    if (!currentRegister.value) {
-      showOpenRegisterModal.value = true
-    }
-  } catch (err) {
-    showOpenRegisterModal.value = true
-  }
 }
 
 onMounted(async () => {
   const savedCart = localStorage.getItem('webtic_cart')
   if (savedCart) { try { cart.value = JSON.parse(savedCart) } catch (e) { cart.value = [] } }
-  fetchRegister()
   fetchData()
 })
 
 watch(cart, (newVal) => { localStorage.setItem('webtic_cart', JSON.stringify(newVal)) }, { deep: true })
-
-const openRegister = async () => {
-  if (openingFloat.value === null || openingFloat.value < 0) return
-  openingReg.value = true
-  try {
-    const res = await api.post('/register/open', { opening_float: openingFloat.value })
-    currentRegister.value = res.data
-    showOpenRegisterModal.value = false
-    showAlert('Register opened successfully.', 'success')
-  } catch (err: any) {
-    showAlert(err.response?.data?.message || 'Failed to open register.', 'danger')
-  } finally { openingReg.value = false }
-}
-
-const closeRegister = async () => {
-  if (!currentRegister.value || closingCash.value === null) return
-  closingReg.value = true
-  try {
-    const res = await api.post(`/register/${currentRegister.value.id}/close`, { closing_cash: closingCash.value })
-    currentRegister.value = null
-    showCloseRegisterModal.value = false
-    showAlert(`Register closed. Difference: KSh ${res.data.difference}`, res.data.difference === 0 ? 'success' : 'warning')
-    fetchRegister()
-  } catch (err: any) {
-    showAlert(err.response?.data?.message || 'Failed to close register.', 'danger')
-  } finally { closingReg.value = false }
-}
 
 const getAvailableStock = (product: any) => {
   if (product.is_available === false) return 0;
@@ -325,7 +244,13 @@ const filteredProducts = computed(() => {
 const subtotal = computed(() => cart.value.reduce((sum, item) => sum + (item.price * item.qty), 0))
 const tax = computed(() => Math.round(subtotal.value * (settings.tax_rate / 100)))
 const total = computed(() => subtotal.value + tax.value)
-const changeAmount = computed(() => cashReceived.value === null || cashReceived.value < total.value ? 0 : cashReceived.value - total.value)
+
+const canCheckout = computed(() => {
+  if (cart.value.length === 0) return false
+  if (paymentMethod.value === 'cash') return cashReceived.value !== null && cashReceived.value >= total.value
+  if (paymentMethod.value === 'mpesa') return mpesaNumber.value.length >= 10
+  return false
+})
 
 const addToCart = (product: any) => {
   if (getAvailableStock(product) <= 0) { showAlert(`Out of stock for ${product.name}`, 'danger'); return }
@@ -340,23 +265,43 @@ const updateQty = (item: any, amount: number) => {
 }
 
 const removeFromCart = (index: number) => { cart.value.splice(index, 1) }
-const clearCart = () => { cart.value = []; cashReceived.value = null; localStorage.removeItem('webtic_cart') }
+const clearCart = () => { cart.value = []; cashReceived.value = null; mpesaNumber.value = ''; localStorage.removeItem('webtic_cart') }
+
+const holdOrder = async () => {
+  if (cart.value.length === 0) return
+  holding.value = true
+  try {
+    await api.post('/orders', {
+      items: cart.value.map(i => ({ menu_item_id: i.id, quantity: i.qty, price: i.price })),
+      table_number: tableNumber.value,
+      status: 'held', // Mark as held
+    })
+    showAlert('Order held successfully. You can resume it from the Held Orders page.', 'success')
+    clearCart()
+    fetchData() // Refresh stock
+  } catch (err: any) {
+    showAlert(err.response?.data?.message || 'Failed to hold order', 'danger')
+  } finally { holding.value = false }
+}
 
 const checkout = async () => {
-  if (!currentRegister.value) { showAlert('Please open register first.', 'danger'); return }
-  if (cashReceived.value === null || cashReceived.value < total.value) return
+  if (!canCheckout.value) return
   loading.value = true
   try {
     const res = await api.post('/orders', {
       items: cart.value.map(i => ({ menu_item_id: i.id, quantity: i.qty, price: i.price })),
-      cash_received: cashReceived.value,
+      payment_method: paymentMethod.value,
+      cash_received: paymentMethod.value === 'cash' ? cashReceived.value : null,
+      mpesa_number: paymentMethod.value === 'mpesa' ? mpesaNumber.value : null,
+      table_number: tableNumber.value,
+      status: 'completed',
     })
     receipt.value = res.data
     showReceipt.value = true
     clearCart()
     fetchData()
   } catch (err: any) {
-    showAlert(err.response?.data?.message || 'Failed to process order.', 'danger')
+    showAlert(err.response?.data?.message || 'Failed to process order. Check your connection.', 'danger')
   } finally { loading.value = false }
 }
 

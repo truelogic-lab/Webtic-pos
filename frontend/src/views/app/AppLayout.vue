@@ -4,23 +4,23 @@
 
     <div v-if="sidebarOpen" class="position-fixed top-0 start-0 w-100 h-100 d-lg-none" style="background: rgba(15, 23, 42, 0.5); z-index: 1035;" @click="sidebarOpen = false"></div>
 
-    <div class="flex-grow-1 d-flex flex-column" style="min-width: 0; transition: margin-left 0.3s ease;" :style="{ marginLeft: isDesktop && sidebarOpen ? '260px' : '0' }">
+    <div class="flex-grow-1 d-flex flex-column" style="min-width: 0; transition: margin-left 0.3s ease;" :style="{ marginLeft: isDesktop ? '260px' : '0' }">
       <AppHeader @toggleSidebar="sidebarOpen = !sidebarOpen" @manageRegister="openRegisterModal" />
       <main class="flex-grow-1">
         <router-view :key="$route.fullPath" />
       </main>
     </div>
 
-    <!-- Manage Register Modal (Clean Form Style) -->
+    <!-- Manage Register Modal -->
     <div v-if="showRegisterModal" class="modal fade show d-block" style="background: rgba(15,23,42,0.6); z-index: 1060;" tabindex="-1">
       <div class="modal-dialog modal-dialog-centered modal-md">
         <div class="modal-content border-0 shadow-lg rounded-4">
           
-          <!-- Header -->
-          <div class="modal-header border-bottom p-4">
+          <div class="modal-header border-bottom p-4 bg-light rounded-top-4">
             <div>
-              <h5 class="fw-bold mb-1">Cash Drawer</h5>
-              <p class="text-secondary small mb-0">{{ deviceId }} • {{ register ? 'Shift Active' : 'No Active Shift' }}</p>
+              <h5 class="fw-bold mb-1"><i class="ri-wallet-3-line me-2 text-primary"></i>Cash Drawer</h5>
+              <p class="text-secondary small mb-0" v-if="register">Shift active since {{ formatTime(register.opened_at) }}</p>
+              <p class="text-secondary small mb-0" v-else>No shift currently open</p>
             </div>
             <button type="button" class="btn-close" @click="showRegisterModal = false"></button>
           </div>
@@ -33,18 +33,18 @@
 
             <!-- OPEN REGISTER FORM -->
             <div v-else-if="!register">
-              <div class="alert alert-warning border-0 small mb-4">
-                <i class="ri-information-fill me-1"></i>
-                You must open a register before making any sales.
+              <div class="alert alert-warning border-0 small mb-4 d-flex align-items-center">
+                <i class="ri-information-fill fs-5 me-2"></i>
+                <span>Enter your starting cash to begin the shift.</span>
               </div>
               
               <div class="mb-4">
-                <label class="form-label fw-semibold small text-secondary">Starting Cash Float</label>
-                <div class="input-group">
-                  <span class="input-group-text bg-light fw-bold">KSh</span>
-                  <input type="number" class="form-control fw-bold fs-4" v-model.number="openingFloat" placeholder="0.00" min="1" />
+                <label class="form-label fw-semibold text-dark small mb-2">Starting Cash Float</label>
+                <div class="input-group input-group-lg">
+                  <span class="input-group-text bg-light border-secondary border-opacity-25 fw-bold">KSh</span>
+                  <input type="number" class="form-control border-secondary border-opacity-25 fw-bold" v-model.number="openingFloat" placeholder="0.00" min="1" />
                 </div>
-                <small class="text-secondary mt-2 d-block">Enter the total cash in the drawer.</small>
+                <small class="text-secondary mt-2 d-block">Enter the total cash currently in the drawer.</small>
               </div>
 
               <button class="btn btn-primary w-100 fw-bold py-3" @click="submitOpen" :disabled="!openingFloat || openingFloat <= 0 || openingReg">
@@ -54,39 +54,47 @@
 
             <!-- CLOSE REGISTER FORM -->
             <div v-else>
-              <div class="row g-3 mb-4">
-                <div class="col-6">
-                  <label class="form-label fw-semibold small text-secondary">Opening Float</label>
-                  <input type="text" class="form-control bg-light" :value="formatCurrency(register.opening_float)" readonly />
+              <div class="bg-light rounded-3 p-3 mb-4">
+                <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+                  <span class="text-secondary">Opening Float</span>
+                  <span class="fw-semibold text-dark">KSh {{ formatCurrency(register.opening_float) }}</span>
                 </div>
-                <div class="col-6">
-                  <label class="form-label fw-semibold small text-secondary">Cash Sales (Net)</label>
-                  <input type="text" class="form-control bg-light text-success fw-medium" :value="formatCurrency(register.cash_sales)" readonly />
+                <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+                  <span class="text-secondary">Cash Sales (Net)</span>
+                  <span class="fw-semibold text-success">+ KSh {{ formatCurrency(register.cash_sales) }}</span>
                 </div>
-                <div class="col-6">
-                  <label class="form-label fw-semibold small text-secondary">Cash Expenses</label>
-                  <input type="text" class="form-control bg-light text-danger fw-medium" :value="formatCurrency(register.cash_expenses)" readonly />
+                <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+                  <span class="text-secondary">Cash Expenses</span>
+                  <span class="fw-semibold text-danger">- KSh {{ formatCurrency(register.cash_expenses) }}</span>
                 </div>
-                <div class="col-6">
-                  <label class="form-label fw-semibold small text-secondary">Expected in Drawer</label>
-                  <input type="text" class="form-control bg-light fw-bold" :value="formatCurrency(register.expected_cash)" readonly />
+                <div class="d-flex justify-content-between pt-1">
+                  <span class="fw-bold text-dark">Expected in Drawer</span>
+                  <span class="fw-bold text-dark">KSh {{ formatCurrency(register.expected_cash) }}</span>
                 </div>
               </div>
-
-              <hr class="my-4" />
 
               <div class="mb-4">
-                <label class="form-label fw-semibold small text-secondary">Actual Cash Counted</label>
-                <div class="input-group">
-                  <span class="input-group-text bg-light fw-bold">KSh</span>
-                  <input type="number" class="form-control fw-bold fs-4" v-model.number="closingCash" placeholder="0.00" min="0" />
+                <label class="form-label fw-semibold text-dark small mb-2">Actual Cash Count</label>
+                <div class="input-group input-group-lg">
+                  <span class="input-group-text bg-light border-secondary border-opacity-25 fw-bold">KSh</span>
+                  <input type="number" class="form-control border-secondary border-opacity-25 fw-bold" v-model.number="closingCash" placeholder="0.00" min="0" />
                 </div>
               </div>
 
-              <!-- Difference Feedback -->
-              <div v-if="closingCash !== null" class="alert py-2 mb-4 border-0 small d-flex justify-content-between align-items-center" :class="difference === 0 ? 'alert-success' : (difference > 0 ? 'alert-info' : 'alert-danger')">
-                <span>{{ difference === 0 ? 'Balanced' : (difference > 0 ? 'Overage' : 'Shortage') }}</span>
-                <span class="fw-bold">{{ difference > 0 ? '+' : '' }}{{ formatCurrency(difference) }}</span>
+              <!-- Difference Calculation -->
+              <div v-if="closingCash !== null" class="p-3 rounded-3 mb-4" :class="getDifferenceClass()">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-bold text-uppercase small">{{ getDifferenceLabel() }}</div>
+                    <div class="small opacity-75" v-if="difference !== 0">
+                      {{ difference > 0 ? 'More cash than expected' : 'Less cash than expected' }}
+                    </div>
+                    <div class="small opacity-75" v-else>Perfect match!</div>
+                  </div>
+                  <div class="fs-4 fw-bold">
+                    {{ difference > 0 ? '+' : '' }}{{ formatCurrency(difference) }}
+                  </div>
+                </div>
               </div>
 
               <button class="btn btn-danger w-100 fw-bold py-3" @click="submitClose" :disabled="closingCash === null || closingReg">
@@ -102,19 +110,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
-import { useDevice } from '../../composables/useDevice'
 import AppSidebar from '../../components/layout/AppSidebar.vue'
 import AppHeader from '../../components/layout/AppHeader.vue'
 
-const route = useRoute()
 const { showAlert } = useAlert()
-const { getDeviceId } = useDevice()
 
-const deviceId = ref(getDeviceId())
 const sidebarOpen = ref(false)
 const isDesktop = ref(false)
 const showRegisterModal = ref(false)
@@ -124,6 +127,12 @@ const openingFloat = ref<number | null>(null)
 const closingCash = ref<number | null>(null)
 const openingReg = ref(false)
 const closingReg = ref(false)
+
+const formatTime = (dateString: string) => {
+  if (!dateString) return 'Just now'
+  try { return new Date(dateString).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } 
+  catch (e) { return 'Just now' }
+}
 
 const formatCurrency = (value: any) => {
   const num = Number(value)
@@ -138,29 +147,28 @@ const difference = computed(() => {
   return closingCash.value - expected
 })
 
-const checkScreen = () => {
-  const wasDesktop = isDesktop.value
-  isDesktop.value = window.innerWidth >= 992
-
-  if (!isDesktop.value) {
-    sidebarOpen.value = false
-  } else if (!wasDesktop) {
-    sidebarOpen.value = true
-  }
+const getDifferenceClass = () => {
+  if (difference.value === 0) return 'bg-success bg-opacity-10 text-success border border-success'
+  if (difference.value > 0) return 'bg-info bg-opacity-10 text-info border border-info'
+  return 'bg-danger bg-opacity-10 text-danger border border-danger'
 }
 
-watch(
-  () => route.fullPath,
-  () => {
-    sidebarOpen.value = false
-  }
-)
+const getDifferenceLabel = () => {
+  if (difference.value === 0) return 'BALANCED — Perfect Match'
+  if (difference.value > 0) return 'OVERAGE — Extra Cash'
+  return 'SHORTAGE — Missing Cash'
+}
+
+const checkScreen = () => {
+  isDesktop.value = window.innerWidth >= 992
+  if (isDesktop.value) sidebarOpen.value = false
+}
 
 const fetchRegister = async () => {
   registerLoading.value = true
   try {
-    const res = await api.get(`/register/current?device_id=${deviceId.value}&t=${Date.now()}`)
-    register.value = (res.data && res.data.id) ? res.data : null
+    const res = await api.get(`/register/current?t=${Date.now()}`)
+    register.value = res.data && res.data.id ? res.data : null
   } catch (err) { 
     register.value = null 
   } finally {
@@ -177,10 +185,7 @@ const submitOpen = async () => {
   if (!openingFloat.value || openingFloat.value <= 0) return
   openingReg.value = true
   try {
-    await api.post('/register/open', { 
-      opening_float: openingFloat.value, 
-      device_id: deviceId.value 
-    })
+    await api.post('/register/open', { opening_float: openingFloat.value })
     showAlert('Shift started successfully', 'success')
     openingFloat.value = null
     await fetchRegister()
@@ -194,7 +199,16 @@ const submitClose = async () => {
   closingReg.value = true
   try {
     const res = await api.post(`/register/${register.value.id}/close`, { closing_cash: closingCash.value })
-    showAlert(`Shift closed. Difference: KSh ${res.data.difference}`, 'success')
+    
+    // Show result based on difference
+    if (res.data.difference === 0) {
+      showAlert(`Shift closed perfectly. Drawer is balanced!`, 'success')
+    } else if (res.data.difference > 0) {
+      showAlert(`Shift closed. Overage of KSh ${res.data.difference}.`, 'info')
+    } else {
+      showAlert(`Shift closed. Shortage of KSh ${Math.abs(res.data.difference)}.`, 'danger')
+    }
+    
     closingCash.value = null
     register.value = null 
     showRegisterModal.value = false
