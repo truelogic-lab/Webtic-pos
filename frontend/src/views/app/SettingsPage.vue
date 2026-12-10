@@ -169,15 +169,22 @@ const saveSettings = async () => {
       formData.append('logo', logoFile.value)
     }
 
-    const res = await api.post('/settings', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
+    const res = await api.post('/settings', formData)
     Object.assign(settings, res.data)
     updateSettings(res.data)
     logoFile.value = null
     showAlert('Settings saved successfully.', 'success')
   } catch (err: any) {
-    showAlert(err.response?.data?.message || 'Failed to save settings', 'danger')
+    const data = err.response?.data
+    const validationErrors = data?.errors
+      ? Object.values(data.errors).flat().join(' ')
+      : ''
+
+    showAlert(
+      validationErrors || data?.message || 'Failed to save settings',
+      'danger'
+    )
+    console.error('Settings save error:', data || err)
   } finally {
     saving.value = false
   }
