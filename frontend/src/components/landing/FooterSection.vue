@@ -7,9 +7,6 @@
             <div v-if="settings.logo_url" class="rounded-3 me-2 overflow-hidden" style="width:36px;height:36px;">
               <img :src="settings.logo_url" class="w-100 h-100" style="object-fit: cover;" />
             </div>
-            <span v-else class="d-inline-flex align-items-center justify-content-center rounded-3 me-2" style="width:36px;height:36px;background:#06b6d4;">
-              <i class="ri-restaurant-2-line text-white"></i>
-            </span>
             <span class="fs-4 fw-bold text-dark">{{ settings.company_name }}</span>
           </router-link>
           <p class="text-secondary small mb-0 pe-lg-4" style="max-width: 320px; margin: 0 auto;">The modern restaurant point of sale built for Kenyan businesses.</p>

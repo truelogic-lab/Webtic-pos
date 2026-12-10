@@ -5,9 +5,6 @@
         
         <div class="text-center mb-5">
           <router-link to="/" class="text-decoration-none">
-            <span class="d-inline-flex align-items-center justify-content-center rounded-3 me-2 align-middle" style="width:40px;height:40px;background:#06b6d4;">
-              <i class="ri-restaurant-2-line text-white fs-5"></i>
-            </span>
             <span class="fs-3 fw-bold text-dark align-middle">Webtic <span style="color:#06b6d4;">POS</span></span>
           </router-link>
         </div>

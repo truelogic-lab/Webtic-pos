@@ -3,9 +3,6 @@
     <div class="d-none d-lg-flex col-lg-5 position-relative align-items-center justify-content-center" style="background-image: url('/hero.png'); background-size: cover; background-position: center;">
       <div class="position-absolute top-0 start-0 w-100 h-100" style="background: rgba(15, 23, 42, 0.7);"></div>
       <div class="position-relative z-1 text-center px-5" >
-        <span class="d-inline-flex align-items-center justify-content-center rounded-4 mb-4 shadow-lg" style="width:64px;height:64px;background:#06b6d4;">
-          <i class="ri-restaurant-2-line text-white fs-1"></i>
-        </span>
         <h2 class="text-white fw-bold display-5 mb-3">Start Growing</h2>
         <p class="text-white-50 lead mb-0" style="max-width: 400px; margin: 0 auto;">
           Join hundreds of restaurants using Webtic POS to serve faster and smarter.
@@ -16,9 +13,6 @@
     <div class="col-12 col-lg-7 d-flex align-items-center justify-content-center p-4 p-md-5">
       <div class="w-100" style="max-width: 520px;" >
         <div class="d-lg-none text-center mb-5">
-          <span class="d-inline-flex align-items-center justify-content-center rounded-3 me-2 align-middle" style="width:40px;height:40px;background:#06b6d4;">
-            <i class="ri-restaurant-2-line text-white fs-5"></i>
-          </span>
           <span class="fs-3 fw-bold text-dark align-middle">Webtic <span style="color:#06b6d4;">POS</span></span>
         </div>
 

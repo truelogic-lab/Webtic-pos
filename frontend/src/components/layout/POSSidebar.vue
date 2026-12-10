@@ -18,14 +18,6 @@
           />
         </div>
 
-        <span
-          v-else
-          class="d-inline-flex align-items-center justify-content-center rounded-3 me-2"
-          style="width:32px;height:32px;background:#06b6d4;"
-        >
-          <i class="ri-restaurant-2-line text-white"></i>
-        </span>
-
         <span class="fs-5 fw-bold text-dark text-truncate" style="max-width:150px;">
           {{ settings.company_name }}
         </span>
