@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\CashFlowController;
+use App\Http\Controllers\Api\CashBookController;
 use App\Http\Controllers\Api\DailyReportController;
 use App\Http\Controllers\Api\InventoryController;
 use App\Http\Controllers\Api\KitchenController;
@@ -89,6 +90,10 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'stats']);
     Route::get('/reports/summary', [ReportController::class, 'summary']);
     Route::get('/reports/cash-flow', [CashFlowController::class, 'index']);
+
+    // Cashbook
+    Route::get('/cash-book', [CashBookController::class, 'index']);
+    Route::post('/cash-book', [CashBookController::class, 'store']);
     Route::get('/reports/daily', [DailyReportController::class, 'show']);
     Route::get('/payments', [PaymentController::class, 'index']);
     Route::get('/balance-sheet', [BalanceSheetController::class, 'index']);
