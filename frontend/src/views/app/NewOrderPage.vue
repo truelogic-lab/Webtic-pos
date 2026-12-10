@@ -371,6 +371,8 @@ onMounted(async () => {
   const savedCart = localStorage.getItem('webtic_cart')
   if (savedCart) { try { cart.value = JSON.parse(savedCart) } catch (e) { cart.value = [] } }
   fetchData()
+  await nextTick()
+  barcodeInput.value?.focus()
 })
 
 watch(cart, (newVal) => { localStorage.setItem('webtic_cart', JSON.stringify(newVal)) }, { deep: true })
