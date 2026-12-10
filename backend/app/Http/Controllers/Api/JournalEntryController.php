@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Accounting\JournalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class JournalEntryController extends Controller
 {
@@ -117,7 +118,7 @@ class JournalEntryController extends Controller
             }
 
             $reversalId = DB::table('journal_entries')->insertGetId([
-                'reference' => 'REV-' . strtoupper(\\Illuminate\\Support\\Str::random(12)),
+                'reference' => 'REV-' . strtoupper(Str::random(12)),
                 'entry_date' => $validated['entry_date'],
                 'description' => 'Reversal of ' . $original->reference,
                 'source_type' => 'journal_reversal',
