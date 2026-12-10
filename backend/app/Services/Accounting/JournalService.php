@@ -125,6 +125,24 @@ class JournalService
                 }
             }
 
+            // Prevent a source transaction from being posted more than once.
+            // The database unique index provides the final concurrency safeguard.
+            if (
+                !empty($data['source_type']) &&
+                !empty($data['source_id'])
+            ) {
+                $alreadyPosted = DB::table('journal_entries')
+                    ->where('source_type', $data['source_type'])
+                    ->where('source_id', $data['source_id'])
+                    ->exists();
+
+                if ($alreadyPosted) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'An accounting entry already exists for this transaction.',
+                    ]);
+                }
+            }
+
             $reference = 'JE-' . Str::upper(Str::random(16));
 
             $entryId = DB::table('journal_entries')->insertGetId([
