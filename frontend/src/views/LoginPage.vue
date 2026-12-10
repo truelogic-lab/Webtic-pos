@@ -14,7 +14,6 @@
               :src="settings.logo_url"
               alt="Company logo"
             />
-            <i v-else class="ri-store-2-line"></i>
           </div>
 
           <div class="brand-copy">
@@ -55,7 +54,6 @@
                 :src="settings.logo_url"
                 alt="Company logo"
               />
-              <i v-else class="ri-store-2-line"></i>
             </div>
             <span>{{ settings.company_name || 'Webtic POS' }}</span>
           </div>

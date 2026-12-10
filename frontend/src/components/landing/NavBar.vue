@@ -8,9 +8,6 @@
           <div v-if="settings.logo_url" class="rounded-3 me-2 overflow-hidden" style="width:38px;height:38px;">
             <img :src="settings.logo_url" class="w-100 h-100" style="object-fit: cover;" />
           </div>
-          <span v-else class="d-inline-flex align-items-center justify-content-center rounded-3 me-2" style="width:38px;height:38px;background:#06b6d4;">
-            <i class="ri-restaurant-2-line text-white"></i>
-          </span>
           <span :class="isOpen ? 'text-white' : 'text-dark'">{{ settings.company_name }}</span>
         </router-link>
         

@@ -8,9 +8,6 @@
         <div v-if="settings.logo_url" class="brand-logo me-2 overflow-hidden">
           <img :src="settings.logo_url" class="w-100 h-100" style="object-fit:cover" />
         </div>
-        <span v-else class="brand-logo brand-icon me-2">
-          <i class="ri-restaurant-2-line text-white"></i>
-        </span>
         <span class="fw-bold text-dark text-truncate">{{ settings.company_name }}</span>
       </router-link>
       <button class="btn btn-sm btn-light d-lg-none" @click="$emit('close')">
