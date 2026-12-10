@@ -112,6 +112,29 @@
             <span class="input-group-text bg-white border-end-0 fw-bold text-secondary small">KSh</span>
             <input type="number" class="form-control border-start-0 ps-0 fw-bold fs-5" placeholder="Cash received" v-model.number="cashReceived" min="0" />
           </div>
+
+          <div v-if="cashReceived !== null && cashReceived > 0"
+               class="rounded-3 p-3 mt-2"
+               :class="cashReceived >= total ? 'bg-success bg-opacity-10 border border-success' : 'bg-danger bg-opacity-10 border border-danger'">
+
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="fw-semibold text-dark">
+                {{ cashReceived >= total ? 'Change to give' : 'Amount remaining' }}
+              </span>
+
+              <strong class="fs-5"
+                      :class="cashReceived >= total ? 'text-success' : 'text-danger'">
+                KSh {{ (cashReceived >= total ? changeDue : total - cashReceived).toLocaleString('en-KE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}
+              </strong>
+            </div>
+
+            <small v-if="cashReceived >= total" class="text-success">
+              Payment amount is sufficient.
+            </small>
+            <small v-else class="text-danger">
+              Insufficient payment.
+            </small>
+          </div>
         </div>
 
         <div v-if="paymentMethod === 'mpesa'" class="mb-3">
@@ -244,6 +267,11 @@ const filteredProducts = computed(() => {
 const subtotal = computed(() => cart.value.reduce((sum, item) => sum + (item.price * item.qty), 0))
 const tax = computed(() => Math.round(subtotal.value * (settings.tax_rate / 100)))
 const total = computed(() => subtotal.value + tax.value)
+
+const changeDue = computed(() => {
+  if (paymentMethod.value !== 'cash' || cashReceived.value === null) return 0
+  return Math.max(0, Number(cashReceived.value) - total.value)
+})
 
 const canCheckout = computed(() => {
   if (cart.value.length === 0) return false
