@@ -161,4 +161,47 @@ class JournalEntryController extends Controller
         ]);
     }
 
+
+
+    public function openingBalance(Request $request, JournalService $journalService)
+    {
+        $validated = $request->validate([
+            'entry_date' => ['required', 'date'],
+            'description' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string'],
+            'lines' => ['required', 'array', 'min:2'],
+            'lines.*.account_id' => [
+                'required', 'integer', 'distinct', 'exists:chart_of_accounts,id'
+            ],
+            'lines.*.debit' => ['required', 'numeric', 'min:0'],
+            'lines.*.credit' => ['required', 'numeric', 'min:0'],
+            'lines.*.description' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $alreadyExists = DB::table('journal_entries')
+            ->where('source_type', 'opening_balance')
+            ->where('status', 'posted')
+            ->exists();
+
+        if ($alreadyExists) {
+            return response()->json([
+                'message' => 'Opening balances have already been posted. Reverse the existing entry before posting a replacement.'
+            ], 422);
+        }
+
+        $entry = $journalService->post([
+            'entry_date' => $validated['entry_date'],
+            'description' => $validated['description'] ?? 'Opening balances',
+            'source_type' => 'opening_balance',
+            'source_id' => null,
+            'notes' => $validated['notes'] ?? null,
+            'lines' => $validated['lines'],
+        ], $request->user()->id);
+
+        return response()->json([
+            'message' => 'Opening balances posted successfully.',
+            'data' => $entry,
+        ], 201);
+    }
+
 }
