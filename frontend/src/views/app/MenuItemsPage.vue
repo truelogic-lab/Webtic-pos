@@ -344,7 +344,6 @@ const saveItem = async () => {
     if (imageFile.value) formData.append('image', imageFile.value)
     
     if (isEditing.value) {
-      formData.append('_method', 'PUT') 
       await api.post(`/menu-items/${form.id}`, formData, { headers: { 'Content-Type': 'multipart/form-data' } })
       showAlert('Item updated', 'success')
     } else {
