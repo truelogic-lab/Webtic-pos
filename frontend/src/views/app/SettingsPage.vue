@@ -185,3 +185,153 @@ const saveSettings = async () => {
 
 onMounted(loadSettings)
 </script>
+
+<style scoped>
+.bg-light.min-vh-100 {
+  background: #f6f8f9 !important;
+}
+
+.container-fluid {
+  max-width: 1050px !important;
+}
+
+h2 {
+  color: #1d3039;
+  font-size: 1.65rem;
+  letter-spacing: -0.045em;
+}
+
+h5 {
+  color: #263b44;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+
+.text-secondary {
+  color: #74838b !important;
+}
+
+.bg-white.border.rounded-3 {
+  background: #fff;
+  border-color: #e5ebee !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+.shadow-sm {
+  box-shadow: none !important;
+}
+
+h5.border-bottom {
+  border-color: #edf1f3 !important;
+}
+
+.form-label {
+  color: #657780 !important;
+  font-size: 0.77rem !important;
+  margin-bottom: 0.45rem;
+}
+
+.form-control {
+  min-height: 43px;
+  border: 1px solid #e1e8eb;
+  border-radius: 7px;
+  color: #293f48;
+  font-size: 0.88rem;
+  box-shadow: none !important;
+}
+
+.form-control:focus {
+  border-color: #159eae;
+  box-shadow: 0 0 0 3px rgba(21, 158, 174, 0.09) !important;
+}
+
+.form-check-input {
+  width: 2.25em;
+  height: 1.2em;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.form-check-input:checked {
+  background-color: #159eae;
+  border-color: #159eae;
+}
+
+.form-check-input:focus {
+  border-color: #159eae;
+}
+
+.form-check-label {
+  font-size: 0.86rem;
+}
+
+.d-flex.justify-content-between.align-items-center.border.rounded-3 {
+  border-color: #e7edef !important;
+  border-radius: 8px !important;
+  min-height: 64px;
+  transition: background-color 0.15s ease;
+}
+
+.d-flex.justify-content-between.align-items-center.border.rounded-3:hover {
+  background: #f8fbfc;
+}
+
+.d-flex.justify-content-between.align-items-center.border.rounded-3 .text-dark {
+  color: #30464f !important;
+  font-size: 0.88rem;
+}
+
+.text-success {
+  color: #159eae !important;
+}
+
+.btn-light {
+  background: #f7f9fa;
+  border-color: #e1e8eb !important;
+  color: #425761;
+  border-radius: 7px;
+}
+
+.btn-primary {
+  background: #159eae;
+  border-color: #159eae;
+  border-radius: 7px;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background: #108b99;
+  border-color: #108b99;
+}
+
+.btn-primary:disabled {
+  opacity: 0.7;
+}
+
+@media (max-width: 767.98px) {
+  .bg-light.min-vh-100 {
+    padding: 1rem !important;
+  }
+
+  .container-fluid {
+    padding: 0 !important;
+  }
+
+  h2 {
+    font-size: 1.4rem;
+  }
+
+  .bg-white.border.rounded-3 {
+    padding: 1.1rem !important;
+  }
+
+  .row.g-4 {
+    --bs-gutter-y: 1rem;
+  }
+
+  .d-flex.justify-content-end .btn {
+    width: 100%;
+  }
+}
+</style>

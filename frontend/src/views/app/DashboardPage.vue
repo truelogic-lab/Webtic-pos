@@ -1,258 +1,316 @@
 <template>
-  <div class="bg-light min-vh-100 p-4 p-md-5">
-    <div class="container-fluid" style="max-width: 1200px;">
-      
-      <!-- Header -->
-      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+  <main class="dashboard">
+    <div class="dashboard-inner">
+
+      <!-- Page header -->
+      <header class="page-header">
         <div>
-          <h2 class="fw-bold mb-1">Restaurant Overview</h2>
-          <p class="text-secondary mb-0">{{ formatDateHeading() }}</p>
+          <p class="eyebrow">BUSINESS SUMMARY</p>
+          <h1>Dashboard</h1>
+          <p class="page-date">{{ formatDateHeading() }}</p>
         </div>
-        
-        <div class="d-flex gap-2 align-items-center">
-          <div class="position-relative">
-            <button class="btn btn-light border fw-medium d-flex align-items-center gap-2" @click="showDateDropdown = !showDateDropdown">
-              <i class="ri-calendar-line"></i> {{ dateLabel }}
+
+        <div class="header-actions">
+          <div class="date-control">
+            <button class="date-button" @click="showDateDropdown = !showDateDropdown">
+              <i class="ri-calendar-line"></i>
+              <span>{{ dateLabel }}</span>
               <i class="ri-arrow-down-s-line"></i>
             </button>
-            <div v-if="showDateDropdown" class="position-absolute end-0 mt-2 bg-white shadow-lg border rounded-3 p-3" style="z-index: 1050; width: 250px;">
-              <label class="form-label fw-semibold small mb-2">Select Date</label>
-              <input type="date" class="form-control mb-3" v-model="selectedDate" @change="applyDateFilter" />
-              <button class="btn btn-sm btn-outline-secondary w-100 mb-2" @click="setToday">Today</button>
-              <button class="btn btn-sm btn-outline-secondary w-100 mb-2" @click="setYesterday">Yesterday</button>
+
+            <div v-if="showDateDropdown" class="date-dropdown">
+              <label class="date-label">Choose a date</label>
+              <input
+                type="date"
+                class="date-input"
+                v-model="selectedDate"
+                @change="applyDateFilter"
+              />
+              <button class="date-option" @click="setToday">Today</button>
+              <button class="date-option" @click="setYesterday">Yesterday</button>
             </div>
           </div>
-          <button class="btn btn-primary fw-medium d-flex align-items-center gap-2" @click="refreshDashboard">
-            <i class="ri-refresh-line" :class="{ 'spin': loading }"></i> Refresh
+
+          <button class="refresh-button" @click="refreshDashboard">
+            <i class="ri-refresh-line" :class="{ 'spin': loading }"></i>
+            <span>Refresh</span>
           </button>
         </div>
+      </header>
+
+      <div v-if="loading" class="loading-state">
+        <div class="spinner-border text-info"></div>
+        <span>Loading dashboard...</span>
       </div>
 
-      <div v-if="loading" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+      <div v-else class="dashboard-content">
 
-      <div v-else>
+        <!-- Current shift -->
+        <section class="shift-section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">CASH REGISTER</p>
+              <h2>Current shift</h2>
+            </div>
 
-        <!-- CURRENT SHIFT -->
-        <section class="shift-section mb-4 pb-3">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h6 class="fw-semibold mb-0">Current shift</h6>
-            <span v-if="currentRegister" class="shift-status">
-              <span class="shift-status-dot"></span> Open
+            <span v-if="currentRegister" class="status-open">
+              <span></span> Register open
             </span>
-            <span v-else class="small text-secondary">No open shift</span>
+            <span v-else class="status-closed">No open register</span>
           </div>
 
-          <div v-if="currentRegister">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-3">
+          <div v-if="currentRegister" class="shift-content">
+            <div class="shift-main">
               <div>
-                <div class="small text-secondary mb-1">Expected drawer cash</div>
+                <p class="muted-label">Expected cash in drawer</p>
                 <div class="shift-amount">
                   KSh {{ Number(currentRegister.expected_cash || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
                 </div>
               </div>
-              <small class="text-secondary">
+
+              <p class="shift-opened">
                 Opened {{ currentRegister.opened_at ? new Date(currentRegister.opened_at).toLocaleString('en-KE') : '—' }}
-              </small>
+              </p>
             </div>
 
-            <div class="row g-3">
-              <div class="col-4">
-                <div class="shift-stat">
-                  <span>Opening float</span>
-                  <strong>KSh {{ Number(currentRegister.opening_float || 0).toLocaleString('en-KE') }}</strong>
-                </div>
+            <div class="shift-details">
+              <div class="shift-detail">
+                <span>Opening float</span>
+                <strong>KSh {{ Number(currentRegister.opening_float || 0).toLocaleString('en-KE') }}</strong>
               </div>
-              <div class="col-4">
-                <div class="shift-stat">
-                  <span>Cash sales</span>
-                  <strong>KSh {{ Number(currentRegister.cash_sales || 0).toLocaleString('en-KE') }}</strong>
-                </div>
+              <div class="shift-detail">
+                <span>Cash sales</span>
+                <strong>KSh {{ Number(currentRegister.cash_sales || 0).toLocaleString('en-KE') }}</strong>
               </div>
-              <div class="col-4">
-                <div class="shift-stat">
-                  <span>Cash expenses</span>
-                  <strong>KSh {{ Number(currentRegister.cash_expenses || 0).toLocaleString('en-KE') }}</strong>
-                </div>
+              <div class="shift-detail">
+                <span>Cash expenses</span>
+                <strong>KSh {{ Number(currentRegister.cash_expenses || 0).toLocaleString('en-KE') }}</strong>
               </div>
             </div>
           </div>
 
-          <p v-else class="small text-secondary mb-0">
+          <p v-else class="shift-empty">
+            <i class="ri-information-line"></i>
             No cash register is currently open on this device.
           </p>
         </section>
 
-        <!-- CLEAN KPI CARDS -->
-        <div class="row g-3 mb-4">
-          <div class="col-6 col-md-3">
-            <div class="bg-white border rounded-3 p-3 h-100">
-              <p class="text-secondary small fw-semibold text-uppercase mb-1">Sales</p>
-              <h3 class="fw-bold mb-0">KSh {{ stats.today_sales?.toLocaleString() }}</h3>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="bg-white border rounded-3 p-3 h-100">
-              <p class="text-secondary small fw-semibold text-uppercase mb-1">Net Profit</p>
-              <h3 class="fw-bold mb-0 text-success">KSh {{ stats.today_profit?.toLocaleString() }}</h3>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="bg-white border rounded-3 p-3 h-100">
-              <p class="text-secondary small fw-semibold text-uppercase mb-1">Expenses</p>
-              <h3 class="fw-bold mb-0 text-danger">KSh {{ stats.today_expenses?.toLocaleString() }}</h3>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="bg-white border rounded-3 p-3 h-100">
-              <p class="text-secondary small fw-semibold text-uppercase mb-1">Orders</p>
-              <h3 class="fw-bold mb-0">{{ stats.today_orders }}</h3>
-            </div>
-          </div>
-        </div>
-
-        <div class="row g-4 mb-4">
-          <!-- Chart.js Line Chart (Sales Trend) -->
-          <div class="col-12 col-lg-8">
-            <div class="bg-white border rounded-3 p-4 h-100">
-              <div class="d-flex justify-content-between align-items-center mb-4">
-                <h5 class="fw-bold mb-0">Sales Trend (7 Days)</h5>
-              </div>
-              <div style="height: 260px; position: relative;">
-                <Line :data="chartData" :options="chartOptions" />
-              </div>
+        <!-- Main figures -->
+        <section class="overview-section">
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="eyebrow">AT A GLANCE</p>
+              <h2>Business performance</h2>
             </div>
           </div>
 
-          <!-- Profit Breakdown -->
-          <div class="col-12 col-lg-4">
-            <div class="bg-white border rounded-3 p-4 h-100">
-              <h5 class="fw-bold mb-4">Profit Breakdown</h5>
-              <div class="d-flex justify-content-between mb-2 border-bottom pb-2">
-                <span class="text-secondary">Gross Sales</span>
-                <span class="fw-bold">KSh {{ stats.today_sales?.toLocaleString() }}</span>
-              </div>
-              <div class="d-flex justify-content-between mb-2 border-bottom pb-2">
-                <span class="text-secondary">Cost of Goods (COGS)</span>
-                <span class="fw-bold text-danger">- KSh {{ stats.today_cogs?.toLocaleString() }}</span>
-              </div>
-              <div class="d-flex justify-content-between mb-2 border-bottom pb-2" style="background:#f8fafc; padding: 4px; border-radius: 4px;">
-                <span class="fw-semibold text-dark">Gross Profit</span>
-                <span class="fw-bold text-dark">KSh {{ stats.today_gross_profit?.toLocaleString() }}</span>
-              </div>
-              <div class="d-flex justify-content-between mb-2 border-bottom pb-2">
-                <span class="text-secondary">Operating Expenses</span>
-                <span class="fw-bold text-danger">- KSh {{ stats.today_expenses?.toLocaleString() }}</span>
-              </div>
-              <div class="d-flex justify-content-between align-items-center mt-3 pt-2">
-                <span class="fw-bold fs-6">Net Profit</span>
-                <span class="fw-bold fs-4 text-success">KSh {{ stats.today_profit?.toLocaleString() }}</span>
-              </div>
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label">Total sales</span>
+              <strong>KSh {{ stats.today_sales?.toLocaleString() }}</strong>
+              <span class="metric-note">Sales for selected date</span>
             </div>
-          </div>
-        </div>
 
-        <!-- Manual Profit Calculator -->
-        <div class="bg-white border rounded-3 p-4 mb-4">
-          <h5 class="fw-bold mb-3">Manual Profit Calculator</h5>
-          <div class="row g-3 mb-4">
-            <div class="col-6 col-md-3">
-              <label class="form-label fw-semibold small text-secondary">Buying Price</label>
-              <input type="number" class="form-control" v-model.number="calc.buyingPrice" min="0" />
+            <div class="metric">
+              <span class="metric-label">Net profit</span>
+              <strong class="positive">KSh {{ stats.today_profit?.toLocaleString() }}</strong>
+              <span class="metric-note">After expenses</span>
             </div>
-            <div class="col-6 col-md-3">
-              <label class="form-label fw-semibold small text-secondary">Selling Price</label>
-              <input type="number" class="form-control" v-model.number="calc.sellingPrice" min="0" />
-            </div>
-            <div class="col-6 col-md-3">
-              <label class="form-label fw-semibold small text-secondary">Qty Sold</label>
-              <input type="number" class="form-control" v-model.number="calc.quantity" min="0" />
-            </div>
-            <div class="col-6 col-md-3">
-              <label class="form-label fw-semibold small text-secondary">Expenses</label>
-              <input type="number" class="form-control" v-model.number="calc.expenses" min="0" />
-            </div>
-          </div>
-          
-          <div class="row g-2">
-            <div class="col-6 col-md-3">
-              <div class="bg-light p-2 rounded-3 text-center border">
-                <p class="text-secondary small fw-semibold text-uppercase mb-1" style="font-size:0.7rem;">Total Sales</p>
-                <h6 class="fw-bold mb-0">KSh {{ calcTotalSales.toLocaleString() }}</h6>
-              </div>
-            </div>
-            <div class="col-6 col-md-3">
-              <div class="bg-light p-2 rounded-3 text-center border">
-                <p class="text-secondary small fw-semibold text-uppercase mb-1" style="font-size:0.7rem;">COGS</p>
-                <h6 class="fw-bold mb-0 text-danger">KSh {{ calcCogs.toLocaleString() }}</h6>
-              </div>
-            </div>
-            <div class="col-6 col-md-3">
-              <div class="bg-light p-2 rounded-3 text-center border">
-                <p class="text-secondary small fw-semibold text-uppercase mb-1" style="font-size:0.7rem;">Gross Profit</p>
-                <h6 class="fw-bold mb-0 text-success">KSh {{ calcGrossProfit.toLocaleString() }}</h6>
-              </div>
-            </div>
-            <div class="col-6 col-md-3">
-              <div class="bg-light p-2 rounded-3 text-center border">
-                <p class="text-secondary small fw-semibold text-uppercase mb-1" style="font-size:0.7rem;">Net Profit</p>
-                <h6 class="fw-bold mb-0 text-primary">KSh {{ calcNetProfit.toLocaleString() }}</h6>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        <div class="row g-4">
-          <!-- Top Items as Doughnut Chart -->
-          <div class="col-12 col-lg-7">
-            <div class="bg-white border rounded-3 p-4 h-100">
-              <div class="d-flex justify-content-between align-items-center mb-4">
-                <h5 class="fw-bold mb-0">Top Selling ({{ dateLabel }})</h5>
+            <div class="metric">
+              <span class="metric-label">Expenses</span>
+              <strong class="negative">KSh {{ stats.today_expenses?.toLocaleString() }}</strong>
+              <span class="metric-note">Recorded expenses</span>
+            </div>
+
+            <div class="metric">
+              <span class="metric-label">Orders</span>
+              <strong>{{ stats.today_orders }}</strong>
+              <span class="metric-note">Orders recorded</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sales and profit -->
+        <section class="performance-grid">
+          <div class="panel sales-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">REVENUE</p>
+                <h2>Sales over time</h2>
               </div>
-              
-              <div v-if="stats.top_items?.length > 0" style="height: 280px; position: relative;">
-                <Doughnut :data="topItemsChartData" :options="topItemsOptions" />
-              </div>
-              <div v-else class="text-secondary small text-center py-5">No sales for this date.</div>
+              <span class="panel-period">Last 7 days</span>
+            </div>
+
+            <div class="chart-area">
+              <Line :data="chartData" :options="chartOptions" />
             </div>
           </div>
 
-          <!-- Quick Alerts -->
-          <div class="col-12 col-lg-5">
-            <div class="bg-white border rounded-3 p-4 h-100">
-              <h5 class="fw-bold mb-4">Quick Alerts</h5>
-              <div class="alert alert-warning border-0 py-2 small d-flex align-items-center mb-2 rounded-3">
-                <i class="ri-error-warning-line fs-5 me-2"></i>
-                <span><strong>{{ stats.low_stock_count }} products</strong> running low</span>
+          <div class="panel profit-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">FINANCIAL SUMMARY</p>
+                <h2>Profit breakdown</h2>
               </div>
-              <div class="alert alert-danger border-0 py-2 small d-flex align-items-center mb-2 rounded-3">
-                <i class="ri-close-circle-line fs-5 me-2"></i>
-                <span><strong>{{ stats.out_of_stock_count }} products</strong> out of stock</span>
-              </div>
-              <div class="alert alert-success border-0 py-2 small d-flex align-items-center mb-4 rounded-3">
-                <i class="ri-checkbox-circle-line fs-5 me-2"></i>
-                <span><strong>{{ stats.today_orders }} orders</strong> today</span>
+            </div>
+
+            <div class="profit-rows">
+              <div class="profit-row">
+                <span>Gross sales</span>
+                <strong>KSh {{ stats.today_sales?.toLocaleString() }}</strong>
               </div>
 
-              <div class="d-flex justify-content-between align-items-center mb-2 mt-2">
-                <h6 class="fw-bold mb-0">Recent Orders</h6>
-                <router-link to="/pos/orders" class="small text-primary fw-semibold text-decoration-none">View All</router-link>
+              <div class="profit-row">
+                <span>Cost of goods</span>
+                <strong class="negative">- KSh {{ stats.today_cogs?.toLocaleString() }}</strong>
               </div>
-              <div class="d-flex flex-column gap-2">
-                <div v-for="order in stats.recent_orders" :key="order.id" class="d-flex justify-content-between align-items-center border-bottom pb-2">
-                  <div>
-                    <span class="fw-semibold small">{{ order.reference }}</span>
-                    <small class="text-secondary d-block">{{ order.items.length }} items</small>
-                  </div>
-                  <span class="fw-bold small text-primary">KSh {{ parseFloat(order.total).toLocaleString() }}</span>
+
+              <div class="profit-row subtotal">
+                <span>Gross profit</span>
+                <strong>KSh {{ stats.today_gross_profit?.toLocaleString() }}</strong>
+              </div>
+
+              <div class="profit-row">
+                <span>Operating expenses</span>
+                <strong class="negative">- KSh {{ stats.today_expenses?.toLocaleString() }}</strong>
+              </div>
+            </div>
+
+            <div class="net-profit">
+              <span>Net profit</span>
+              <strong>KSh {{ stats.today_profit?.toLocaleString() }}</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- Calculator -->
+        <section class="panel calculator-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">PLANNING TOOL</p>
+              <h2>Profit calculator</h2>
+              <p class="panel-description">Estimate the profit from a product or sale.</p>
+            </div>
+          </div>
+
+          <div class="calculator-inputs">
+            <div class="field">
+              <label>Buying price</label>
+              <input type="number" v-model.number="calc.buyingPrice" min="0" />
+            </div>
+
+            <div class="field">
+              <label>Selling price</label>
+              <input type="number" v-model.number="calc.sellingPrice" min="0" />
+            </div>
+
+            <div class="field">
+              <label>Quantity sold</label>
+              <input type="number" v-model.number="calc.quantity" min="0" />
+            </div>
+
+            <div class="field">
+              <label>Other expenses</label>
+              <input type="number" v-model.number="calc.expenses" min="0" />
+            </div>
+          </div>
+
+          <div class="calculator-results">
+            <div>
+              <span>Total sales</span>
+              <strong>KSh {{ calcTotalSales.toLocaleString() }}</strong>
+            </div>
+            <div>
+              <span>Cost of goods</span>
+              <strong>KSh {{ calcCogs.toLocaleString() }}</strong>
+            </div>
+            <div>
+              <span>Gross profit</span>
+              <strong>KSh {{ calcGrossProfit.toLocaleString() }}</strong>
+            </div>
+            <div class="result-final">
+              <span>Estimated net profit</span>
+              <strong>KSh {{ calcNetProfit.toLocaleString() }}</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- Products and activity -->
+        <section class="bottom-grid">
+          <div class="panel top-items-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">PRODUCT PERFORMANCE</p>
+                <h2>Top selling items</h2>
+              </div>
+              <span class="panel-period">{{ dateLabel }}</span>
+            </div>
+
+            <div v-if="stats.top_items?.length > 0" class="top-items-chart">
+              <Doughnut :data="topItemsChartData" :options="topItemsOptions" />
+            </div>
+
+            <div v-else class="empty-state">
+              No sales recorded for this date.
+            </div>
+          </div>
+
+          <div class="panel activity-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">INVENTORY & ACTIVITY</p>
+                <h2>Business updates</h2>
+              </div>
+            </div>
+
+            <div class="alert-list">
+              <div class="business-alert warning">
+                <i class="ri-error-warning-line"></i>
+                <span><strong>{{ stats.low_stock_count }}</strong> products running low</span>
+              </div>
+
+              <div class="business-alert danger">
+                <i class="ri-close-circle-line"></i>
+                <span><strong>{{ stats.out_of_stock_count }}</strong> products out of stock</span>
+              </div>
+
+              <div class="business-alert success">
+                <i class="ri-checkbox-circle-line"></i>
+                <span><strong>{{ stats.today_orders }}</strong> orders recorded today</span>
+              </div>
+            </div>
+
+            <div class="recent-orders">
+              <div class="recent-heading">
+                <h3>Recent orders</h3>
+                <router-link to="/pos/orders">View all</router-link>
+              </div>
+
+              <div
+                v-for="order in stats.recent_orders"
+                :key="order.id"
+                class="recent-order"
+              >
+                <div>
+                  <strong>{{ order.reference }}</strong>
+                  <span>{{ order.items.length }} items</span>
                 </div>
-                <div v-if="!stats.recent_orders?.length" class="text-secondary small text-center py-2">No orders yet.</div>
+                <strong class="order-total">
+                  KSh {{ parseFloat(order.total).toLocaleString() }}
+                </strong>
+              </div>
+
+              <div v-if="!stats.recent_orders?.length" class="empty-state small-empty">
+                No orders yet.
               </div>
             </div>
           </div>
-        </div>
+        </section>
+
       </div>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
@@ -431,7 +489,7 @@ const topItemsOptions = {
 
 const handleClickOutside = (e: MouseEvent) => {
   const target = e.target as HTMLElement
-  if (!target.closest('.position-relative')) showDateDropdown.value = false
+  if (!target.closest('.date-control')) showDateDropdown.value = false
 }
 
 onMounted(() => {
@@ -445,50 +503,793 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.shift-section {
-  border-bottom: 1px solid #e5e7eb;
+.dashboard {
+  min-height: 100vh;
+  padding: 34px 30px 50px;
+  background: #f7f8f8;
+  color: #252d32;
 }
 
-.shift-status {
+.dashboard-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 34px;
+}
+
+.page-header h1 {
+  margin: 0;
+  color: #20292e;
+  font-size: 29px;
+  font-weight: 650;
+  letter-spacing: -0.8px;
+}
+
+.eyebrow {
+  margin: 0 0 7px;
+  color: #899398;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.15px;
+}
+
+.page-date {
+  margin: 7px 0 0;
+  color: #7c878c;
+  font-size: 13px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.date-control {
+  position: relative;
+}
+
+.date-button,
+.refresh-button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: #15803d;
+  justify-content: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #dfe5e6;
+  border-radius: 5px;
+  background: #fff;
+  color: #435057;
+  font-size: 13px;
+  font-weight: 500;
+  transition: border-color .15s, background .15s;
+}
+
+.date-button:hover {
+  border-color: #a9cfd3;
+  background: #fbfefe;
+}
+
+.refresh-button {
+  border-color: #0891a8;
+  background: #0891a8;
+  color: #fff;
+}
+
+.refresh-button:hover {
+  border-color: #087e92;
+  background: #087e92;
+}
+
+.date-dropdown {
+  position: absolute;
+  z-index: 1050;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 245px;
+  padding: 15px;
+  border: 1px solid #e3e8e9;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(25, 40, 45, .10);
+}
+
+.date-label {
+  display: block;
+  margin-bottom: 7px;
+  color: #647177;
   font-size: 12px;
   font-weight: 600;
 }
 
-.shift-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #16a34a;
+.date-input {
+  width: 100%;
+  min-height: 38px;
+  margin-bottom: 9px;
+  padding: 7px 9px;
+  border: 1px solid #dfe5e6;
+  border-radius: 4px;
+  color: #344148;
+  font-size: 13px;
+}
+
+.date-option {
+  display: block;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #46545a;
+  text-align: left;
+  font-size: 13px;
+}
+
+.date-option:hover {
+  background: #f1f8f8;
+  color: #087f91;
+}
+
+.loading-state {
+  display: flex;
+  min-height: 300px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  color: #899398;
+  font-size: 13px;
+}
+
+.dashboard-content {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.section-heading,
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.section-heading h2,
+.panel-heading h2 {
+  margin: 0;
+  color: #263238;
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: -.25px;
+}
+
+.shift-section {
+  padding: 0 0 22px;
+  border-bottom: 1px solid #e2e7e8;
+}
+
+.shift-content {
+  margin-top: 20px;
+}
+
+.shift-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.muted-label {
+  margin: 0 0 5px;
+  color: #78858a;
+  font-size: 12px;
 }
 
 .shift-amount {
-  color: #0891b2;
-  font-size: clamp(26px, 4vw, 34px);
+  color: #078da2;
+  font-size: clamp(27px, 3.5vw, 36px);
   font-weight: 650;
-  line-height: 1.2;
+  letter-spacing: -1px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
 
-.shift-stat {
+.shift-opened {
+  margin: 0 0 4px;
+  color: #879196;
+  font-size: 11px;
+}
+
+.status-open,
+.status-closed {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #32805b;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.status-open span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #36a36f;
+}
+
+.status-closed {
+  color: #899398;
+}
+
+.shift-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #edf0f0;
+}
+
+.shift-detail {
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
-.shift-stat span {
-  color: #6b7280;
+.shift-detail span {
+  color: #849095;
+  font-size: 11px;
+}
+
+.shift-detail strong {
+  color: #344148;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.shift-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 17px 0 0;
+  color: #818d92;
+  font-size: 13px;
+}
+
+.overview-section {
+  margin-top: -2px;
+}
+
+.compact-heading {
+  margin-bottom: 17px;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid #e2e7e8;
+  border-bottom: 1px solid #e2e7e8;
+}
+
+.metric {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 20px 22px 19px 0;
+}
+
+.metric + .metric {
+  padding-left: 22px;
+  border-left: 1px solid #e2e7e8;
+}
+
+.metric-label {
+  margin-bottom: 9px;
+  color: #77848a;
   font-size: 12px;
 }
 
-.shift-stat strong {
-  color: #1f2937;
-  font-size: 14px;
+.metric strong {
+  color: #263238;
+  font-size: clamp(18px, 2vw, 23px);
+  font-weight: 650;
+  letter-spacing: -.5px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric .positive,
+.positive {
+  color: #23845b;
+}
+
+.metric .negative,
+.negative {
+  color: #c45b57;
+}
+
+.metric-note {
+  margin-top: 6px;
+  color: #a0aaae;
+  font-size: 11px;
+}
+
+.performance-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 24px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 22px 23px;
+  border: 1px solid #e5e9e9;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.panel-heading {
+  margin-bottom: 20px;
+}
+
+.panel-description {
+  margin: 6px 0 0;
+  color: #899398;
+  font-size: 12px;
+}
+
+.panel-period {
+  color: #879398;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.chart-area {
+  position: relative;
+  height: 265px;
+}
+
+.profit-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.profit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #edf0f0;
+  font-size: 12px;
+}
+
+.profit-row span {
+  color: #77848a;
+}
+
+.profit-row strong {
+  color: #344148;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.profit-row strong.negative {
+  color: #c45b57;
+}
+
+.profit-row.subtotal {
+  margin: 4px -9px;
+  padding: 13px 9px;
+  background: #f7f9f9;
+  border: 0;
+}
+
+.profit-row.subtotal span,
+.profit-row.subtotal strong {
+  color: #344148;
+  font-weight: 650;
+}
+
+.net-profit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.net-profit span {
+  color: #536168;
+  font-size: 13px;
   font-weight: 600;
 }
 
-.spin { animation: spin 1s linear infinite; }
-@keyframes spin { 100% { transform: rotate(360deg); } }
+.net-profit strong {
+  color: #23845b;
+  font-size: 18px;
+  font-weight: 650;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.calculator-panel {
+  padding-bottom: 20px;
+}
+
+.calculator-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field label {
+  color: #748187;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.field input {
+  width: 100%;
+  min-height: 39px;
+  padding: 8px 10px;
+  border: 1px solid #dfe5e6;
+  border-radius: 4px;
+  outline: none;
+  background: #fff;
+  color: #344148;
+  font-size: 13px;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.field input:focus {
+  border-color: #39a9b8;
+  box-shadow: 0 0 0 2px rgba(8, 145, 168, .09);
+}
+
+.calculator-results {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 22px;
+  padding-top: 17px;
+  border-top: 1px solid #edf0f0;
+}
+
+.calculator-results > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.calculator-results span {
+  color: #879398;
+  font-size: 11px;
+}
+
+.calculator-results strong {
+  color: #344148;
+  font-size: 14px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+
+.calculator-results .result-final strong {
+  color: #078da2;
+}
+
+.bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr);
+  gap: 24px;
+}
+
+.top-items-chart {
+  position: relative;
+  height: 280px;
+}
+
+.alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.business-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-left: 3px solid transparent;
+  background: #fafbfb;
+  color: #647177;
+  font-size: 12px;
+}
+
+.business-alert i {
+  font-size: 16px;
+}
+
+.business-alert strong {
+  color: #35434a;
+  font-weight: 650;
+}
+
+.business-alert.warning {
+  border-left-color: #d6a44a;
+}
+
+.business-alert.warning i {
+  color: #bd913c;
+}
+
+.business-alert.danger {
+  border-left-color: #cc7770;
+}
+
+.business-alert.danger i {
+  color: #c16a64;
+}
+
+.business-alert.success {
+  border-left-color: #59a780;
+}
+
+.business-alert.success i {
+  color: #4d9872;
+}
+
+.recent-orders {
+  margin-top: 23px;
+}
+
+.recent-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.recent-heading h3 {
+  margin: 0;
+  color: #35434a;
+  font-size: 13px;
+  font-weight: 620;
+}
+
+.recent-heading a {
+  color: #078da2;
+  font-size: 11px;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.recent-heading a:hover {
+  text-decoration: underline;
+}
+
+.recent-order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #edf0f0;
+}
+
+.recent-order > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recent-order > div strong {
+  overflow: hidden;
+  color: #35434a;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.recent-order > div span {
+  color: #929da1;
+  font-size: 11px;
+}
+
+.recent-order .order-total {
+  color: #344148;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty-state {
+  display: flex;
+  min-height: 190px;
+  align-items: center;
+  justify-content: center;
+  color: #929da1;
+  font-size: 12px;
+}
+
+.small-empty {
+  min-height: 55px;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 1000px) {
+  .performance-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr);
+  }
+
+  .bottom-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .metric {
+    padding-right: 14px;
+  }
+
+  .metric + .metric {
+    padding-left: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard {
+    padding: 24px 17px 36px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 27px;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .date-control {
+    flex: 1;
+  }
+
+  .date-button {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .refresh-button {
+    min-width: 104px;
+  }
+
+  .performance-grid,
+  .bottom-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .calculator-inputs,
+  .calculator-results {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .panel {
+    padding: 19px;
+  }
+
+  .chart-area {
+    height: 235px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard {
+    padding: 20px 13px 30px;
+  }
+
+  .page-header h1 {
+    font-size: 25px;
+  }
+
+  .dashboard-content {
+    gap: 23px;
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metric {
+    padding: 16px 10px 16px 0;
+  }
+
+  .metric + .metric {
+    padding-left: 12px;
+  }
+
+  .metric:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid #e2e7e8;
+  }
+
+  .metric:nth-child(4) {
+    border-top: 1px solid #e2e7e8;
+  }
+
+  .metric strong {
+    font-size: 19px;
+  }
+
+  .shift-main {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .shift-details {
+    gap: 10px;
+  }
+
+  .shift-detail strong {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .shift-detail span {
+    font-size: 10px;
+  }
+
+  .calculator-inputs {
+    gap: 12px;
+  }
+
+  .calculator-results {
+    gap: 15px 10px;
+  }
+
+  .calculator-results strong {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .panel-heading h2,
+  .section-heading h2 {
+    font-size: 16px;
+  }
+
+  .top-items-chart {
+    height: 250px;
+  }
+}
 </style>

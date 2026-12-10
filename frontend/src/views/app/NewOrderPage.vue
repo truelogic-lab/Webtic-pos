@@ -1,204 +1,289 @@
 <template>
-  <div class="container-fluid p-0 min-vh-100 d-flex flex-column flex-lg-row overflow-hidden bg-light" style="height: 100dvh;">
-    
-    <!-- RIGHT SIDE: Menu Grid -->
-    <div class="flex-grow-1 d-flex flex-column order-1 order-lg-2 h-100" style="min-width: 0;">
-      <div class="p-3 p-md-4 bg-white border-bottom">
-        <div class="input-group shadow-sm rounded-3 overflow-hidden mb-2 mb-md-3">
-          <span class="input-group-text bg-light border-0"><i class="ri-search-line text-secondary"></i></span>
-          <input type="text" class="form-control bg-light border-0 ps-0" placeholder="Search menu items..." v-model="searchQuery" />
+  <main class="pos-page">
+    <section class="menu-area">
+      <header class="menu-header">
+        <div>
+          <p class="eyebrow">SALES</p>
+          <h1>Point of Sale</h1>
+          <p class="subheading">Select products to add them to the order.</p>
         </div>
-        <div class="d-flex gap-2 overflow-auto pb-1">
-          <button class="btn btn-sm rounded-pill px-3 px-md-4 py-1 fw-medium" :class="selectedCategory === 'All' ? 'btn-dark' : 'btn-light border text-secondary'" @click="selectedCategory = 'All'">All</button>
-          <button v-for="cat in categories" :key="cat.id" class="btn btn-sm rounded-pill px-3 px-md-4 py-1 fw-medium" :class="selectedCategory === cat.name ? 'btn-dark' : 'btn-light border text-secondary'" @click="selectedCategory = cat.name">{{ cat.name }}</button>
+        <div class="order-count">
+          <i class="ri-shopping-bag-3-line"></i>
+          {{ cart.length }} items
+        </div>
+      </header>
+
+      <div class="menu-tools">
+        <div class="search-box">
+          <i class="ri-search-line"></i>
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Search products..."
+          />
+          <button v-if="searchQuery" @click="searchQuery = ''" aria-label="Clear search">
+            <i class="ri-close-line"></i>
+          </button>
+        </div>
+
+        <div class="category-list">
+          <button
+            :class="{ active: selectedCategory === 'All' }"
+            @click="selectedCategory = 'All'"
+          >All products</button>
+
+          <button
+            v-for="cat in categories"
+            :key="cat.id"
+            :class="{ active: selectedCategory === cat.name }"
+            @click="selectedCategory = cat.name"
+          >{{ cat.name }}</button>
         </div>
       </div>
 
-      <div class="flex-grow-1 overflow-auto p-3 p-md-4 pb-5">
-        <div v-if="fetching" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
-        <div v-else class="row g-3 g-md-4 pt-4">
-          <div v-for="product in filteredProducts" :key="product.id" class="col-6 col-md-4 col-xl-3">
-            <div class="card border-0 shadow-sm h-100 product-card position-relative mt-4" @click="addToCart(product)" style="cursor: pointer; border-radius: 0.75rem;" :class="{ 'opacity-50': getAvailableStock(product) === 0 }">
-              <div class="position-absolute top-0 start-50 translate-middle bg-white rounded-circle shadow-sm d-flex align-items-center justify-content-center overflow-hidden" style="width: 80px; height: 80px; border: 3px solid #fff; z-index: 2;">
-                <img v-if="product.image_path" :src="`http://127.0.0.1:8000/storage/${product.image_path}`" class="w-100 h-100" style="object-fit: cover;" />
-                <div v-else class="w-100 h-100 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center">
-                  <i :class="product.icon" class="fs-2"></i>
-                </div>
+      <div class="products-scroll">
+        <div v-if="fetching" class="loading-products">
+          <div class="spinner-border text-info"></div>
+          <span>Loading products...</span>
+        </div>
+
+        <div v-else-if="filteredProducts.length" class="products-grid">
+          <button
+            v-for="product in filteredProducts"
+            :key="product.id"
+            class="product-item"
+            :class="{ unavailable: getAvailableStock(product) === 0 }"
+            :disabled="getAvailableStock(product) === 0"
+            @click="addToCart(product)"
+          >
+            <div class="product-image">
+              <img
+                v-if="product.image_path"
+                :src="`http://127.0.0.1:8000/storage/${product.image_path}`"
+                :alt="product.name"
+              />
+              <i v-else :class="product.icon || 'ri-shopping-bag-3-line'"></i>
+            </div>
+
+            <div class="product-info">
+              <span class="product-name">{{ product.name }}</span>
+              <span class="product-category">{{ product.category?.name || 'Product' }}</span>
+              <strong>KSh {{ Number(product.price).toLocaleString('en-KE') }}</strong>
+            </div>
+
+            <span
+              class="stock-label"
+              :class="{ 'stock-empty': getAvailableStock(product) === 0 }"
+            >
+              {{ getAvailableStock(product) === 0 ? 'Out of stock' : `${getAvailableStock(product)} available` }}
+            </span>
+
+            <span class="add-product"><i class="ri-add-line"></i></span>
+          </button>
+        </div>
+
+        <div v-else class="empty-products">
+          <i class="ri-search-line"></i>
+          <h3>No products found</h3>
+          <p>Try another search or select a different category.</p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="order-panel">
+      <div class="order-header">
+        <div>
+          <p class="eyebrow">CHECKOUT</p>
+          <h2>Current order</h2>
+        </div>
+        <button
+          class="clear-button"
+          :disabled="cart.length === 0"
+          @click="clearCart"
+        >Clear order</button>
+      </div>
+
+      <div class="order-items">
+        <div v-if="cart.length === 0" class="empty-cart">
+          <i class="ri-shopping-cart-2-line"></i>
+          <h3>Your order is empty</h3>
+          <p>Choose products from the menu to get started.</p>
+        </div>
+
+        <div v-else class="cart-list">
+          <div v-for="(item, index) in cart" :key="index" class="cart-item">
+            <div class="cart-item-image">
+              <img
+                v-if="item.image_path"
+                :src="`http://127.0.0.1:8000/storage/${item.image_path}`"
+                :alt="item.name"
+              />
+              <i v-else :class="item.icon || 'ri-shopping-bag-3-line'"></i>
+            </div>
+
+            <div class="cart-item-info">
+              <strong>{{ item.name }}</strong>
+              <span>KSh {{ Number(item.price).toLocaleString('en-KE') }}</span>
+              <div class="quantity-control">
+                <button @click="updateQty(item, -1)" aria-label="Decrease quantity">−</button>
+                <span>{{ item.qty }}</span>
+                <button @click="updateQty(item, 1)" aria-label="Increase quantity">+</button>
               </div>
-              <div v-if="getAvailableStock(product) === 0" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(255,255,255,0.8); z-index: 3; border-radius: 0.75rem;">
-                <span class="badge bg-danger px-2 px-md-3 py-1 py-md-2 fs-6 shadow-sm">OUT OF STOCK</span>
-              </div>
-              <span v-else class="position-absolute top-0 end-0 m-2 badge rounded-pill bg-success bg-opacity-10 text-success" style="font-size: 0.7rem; z-index: 3;">{{ getAvailableStock(product) }} left</span>
-              <div class="card-body pt-5 mt-3 p-2 p-md-3 text-center d-flex flex-column align-items-center justify-content-end">
-                <h6 class="fw-bold mb-1 text-dark text-truncate w-100" style="font-size: 0.9rem;">{{ product.name }}</h6>
-                <p class="text-primary fw-bold mb-2" style="font-size: 0.9rem;">KSh {{ product.price }}</p>
-                <span class="badge bg-light text-secondary border" style="font-size: 0.7rem;">{{ product.category?.name }}</span>
-              </div>
+            </div>
+
+            <div class="cart-item-total">
+              <strong>KSh {{ (item.price * item.qty).toLocaleString('en-KE') }}</strong>
+              <button @click="removeFromCart(index)" aria-label="Remove item">
+                <i class="ri-delete-bin-line"></i>
+              </button>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- LEFT SIDE: Cart -->
-    <div class="bg-white border-top border-lg-end d-flex flex-column order-2 order-lg-1 shadow-sm flex-shrink-0" style="width: 100%; max-width: 420px; height: 50vh;" id="cart-panel">
-      <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light">
-        <h5 class="fw-bold mb-0"><i class="ri-shopping-cart-2-line me-2 text-primary"></i>Current Order</h5>
-        <span class="badge bg-primary rounded-pill">{{ cart.length }} items</span>
-      </div>
-
-      <div class="flex-grow-1 overflow-auto p-2 p-md-3">
-        <div v-if="cart.length === 0" class="h-100 d-flex flex-column align-items-center justify-content-center text-center">
-          <i class="ri-shopping-basket-2-line text-secondary opacity-25 mb-2" style="font-size: 4rem;"></i>
-          <h6 class="fw-bold text-dark">Cart is empty</h6>
-          <p class="text-secondary small mb-0">Select items from the menu.</p>
-        </div>
-        <div v-else class="d-flex flex-column gap-2">
-          <div v-for="(item, index) in cart" :key="index" class="card border-0 shadow-sm p-2" style="border-radius: 0.5rem; border-left: 4px solid #06b6d4 !important;">
-            <div class="d-flex justify-content-between align-items-center">
-              <div class="d-flex align-items-center gap-2">
-                <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center overflow-hidden" style="width: 36px; height: 36px;">
-                  <img v-if="item.image_path" :src="`http://127.0.0.1:8000/storage/${item.image_path}`" class="w-100 h-100" style="object-fit: cover;" />
-                  <i v-else :class="item.icon" class="fs-6"></i>
-                </div>
-                <div>
-                  <h6 class="fw-bold mb-0 text-dark" style="font-size: 0.85rem;">{{ item.name }}</h6>
-                  <small class="text-primary fw-semibold" style="font-size: 0.75rem;">KSh {{ item.price }}</small>
-                </div>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <div class="input-group input-group-sm border rounded-3 overflow-hidden" style="width: 80px;">
-                  <button class="btn btn-light border-0 px-1" @click="updateQty(item, -1)">-</button>
-                  <input type="text" class="form-control border-0 text-center bg-white p-0 fw-bold" style="font-size: 0.8rem;" :value="item.qty" readonly />
-                  <button class="btn btn-light border-0 px-1" @click="updateQty(item, 1)">+</button>
-                </div>
-                <button class="btn btn-sm btn-link text-danger text-decoration-none p-0" @click="removeFromCart(index)"><i class="ri-delete-bin-line"></i></button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-3 bg-light border-top mt-auto">
-        <!-- Table Selector -->
-        <div class="mb-3">
-          <label class="form-label fw-semibold small text-secondary mb-1">Order For</label>
-          <select class="form-select fw-bold" v-model="tableNumber">
+      <div class="checkout-area">
+        <div class="table-field">
+          <label for="order-table">Order type / table</label>
+          <select id="order-table" v-model="tableNumber">
             <option value="Takeaway">Takeaway (No Table)</option>
             <option v-for="t in tables" :key="t.id" :value="t.name">{{ t.name }}</option>
           </select>
         </div>
 
-        <div class="d-flex justify-content-between mb-1"><span class="text-secondary small">Subtotal</span><span class="fw-semibold text-dark small">KSh {{ subtotal }}</span></div>
-        <div v-if="settings.show_tax" class="d-flex justify-content-between mb-1"><span class="text-secondary small">Tax ({{ settings.tax_rate }}%)</span><span class="fw-semibold text-dark small">KSh {{ tax }}</span></div>
-        <hr class="my-2" />
-        
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h6 class="fw-bold mb-0 text-dark">Total</h6>
-          <h5 class="fw-bold mb-0 text-primary">KSh {{ total }}</h5>
-        </div>
-
-        <div class="d-flex bg-white border rounded-3 p-1 mb-3">
-          <button class="btn btn-sm flex-grow-1 fw-bold" :class="paymentMethod === 'cash' ? 'btn-dark' : 'text-secondary'" @click="paymentMethod = 'cash'">
-            <i class="ri-money-dollar-circle-line me-1"></i> Cash
-          </button>
-          <button class="btn btn-sm flex-grow-1 fw-bold" :class="paymentMethod === 'mpesa' ? 'btn-success' : 'text-secondary'" @click="paymentMethod = 'mpesa'">
-            <i class="ri-smartphone-line me-1"></i> M-Pesa
-          </button>
-        </div>
-
-        <div v-if="paymentMethod === 'cash'" class="mb-3">
-          <div class="input-group shadow-sm rounded-3 overflow-hidden" :class="{'border border-danger': cashReceived !== null && cashReceived < total && cashReceived > 0}">
-            <span class="input-group-text bg-white border-end-0 fw-bold text-secondary small">KSh</span>
-            <input type="number" class="form-control border-start-0 ps-0 fw-bold fs-5" placeholder="Cash received" v-model.number="cashReceived" min="0" />
+        <div class="totals">
+          <div><span>Subtotal</span><strong>KSh {{ subtotal.toLocaleString('en-KE') }}</strong></div>
+          <div v-if="settings.show_tax">
+            <span>Tax ({{ settings.tax_rate }}%)</span>
+            <strong>KSh {{ tax.toLocaleString('en-KE') }}</strong>
           </div>
-
-          <div v-if="cashReceived !== null && cashReceived > 0"
-               class="rounded-3 p-3 mt-2"
-               :class="cashReceived >= total ? 'bg-success bg-opacity-10 border border-success' : 'bg-danger bg-opacity-10 border border-danger'">
-
-            <div class="d-flex justify-content-between align-items-center">
-              <span class="fw-semibold text-dark">
-                {{ cashReceived >= total ? 'Change to give' : 'Amount remaining' }}
-              </span>
-
-              <strong class="fs-5"
-                      :class="cashReceived >= total ? 'text-success' : 'text-danger'">
-                KSh {{ (cashReceived >= total ? changeDue : total - cashReceived).toLocaleString('en-KE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}
-              </strong>
-            </div>
-
-            <small v-if="cashReceived >= total" class="text-success">
-              Payment amount is sufficient.
-            </small>
-            <small v-else class="text-danger">
-              Insufficient payment.
-            </small>
+          <div class="grand-total">
+            <span>Total due</span>
+            <strong>KSh {{ total.toLocaleString('en-KE') }}</strong>
           </div>
         </div>
 
-        <div v-if="paymentMethod === 'mpesa'" class="mb-3">
-          <div class="input-group shadow-sm rounded-3 overflow-hidden">
-            <span class="input-group-text bg-white border-end-0 fw-bold text-success"><i class="ri-smartphone-line"></i></span>
-            <input type="tel" class="form-control border-start-0 ps-0 fw-bold" placeholder="Customer Phone (07XX...)" v-model="mpesaNumber" maxlength="10" />
+        <div class="payment-heading">Payment method</div>
+        <div class="payment-methods">
+          <button
+            :class="{ selected: paymentMethod === 'cash' }"
+            @click="paymentMethod = 'cash'"
+          >
+            <i class="ri-money-dollar-circle-line"></i>
+            Cash
+          </button>
+          <button
+            :class="{ selected: paymentMethod === 'mpesa' }"
+            @click="paymentMethod = 'mpesa'"
+          >
+            <i class="ri-smartphone-line"></i>
+            M-Pesa
+          </button>
+        </div>
+
+        <div v-if="paymentMethod === 'cash'" class="payment-input">
+          <label for="cash-received">Cash received</label>
+          <div class="input-with-prefix">
+            <span>KSh</span>
+            <input
+              id="cash-received"
+              type="number"
+              placeholder="Enter amount received"
+              v-model.number="cashReceived"
+              min="0"
+            />
+          </div>
+
+          <div
+            v-if="cashReceived !== null && cashReceived > 0"
+            class="payment-feedback"
+            :class="cashReceived >= total ? 'payment-sufficient' : 'payment-short'"
+          >
+            <span>{{ cashReceived >= total ? 'Change to give' : 'Amount remaining' }}</span>
+            <strong>
+              KSh {{ (cashReceived >= total ? changeDue : total - cashReceived).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+            </strong>
           </div>
         </div>
-        
-        <div class="d-flex gap-2">
-          <button class="btn btn-outline-danger btn-sm w-25 fw-medium" @click="clearCart" :disabled="cart.length === 0">Clear</button>
-          <button class="btn btn-warning w-25 fw-bold" @click="holdOrder" :disabled="cart.length === 0 || holding">
-            {{ holding ? '...' : 'Hold' }}
-          </button>
-          <button class="btn btn-primary w-50 fw-bold" @click="checkout" :disabled="!canCheckout || loading">
-            {{ loading ? '...' : 'Pay' }} <i class="ri-check-double-line ms-1"></i>
+
+        <div v-if="paymentMethod === 'mpesa'" class="payment-input">
+          <label for="mpesa-phone">Customer phone number</label>
+          <div class="input-with-prefix">
+            <i class="ri-smartphone-line"></i>
+            <input
+              id="mpesa-phone"
+              type="tel"
+              placeholder="07XX XXX XXX"
+              v-model="mpesaNumber"
+              maxlength="10"
+            />
+          </div>
+        </div>
+
+        <div class="checkout-actions">
+          <button
+            class="hold-button"
+            @click="holdOrder"
+            :disabled="cart.length === 0 || holding"
+          >{{ holding ? 'Holding...' : 'Hold order' }}</button>
+
+          <button
+            class="pay-button"
+            @click="checkout"
+            :disabled="!canCheckout || loading"
+          >
+            {{ loading ? 'Processing...' : 'Complete payment' }}
+            <i class="ri-arrow-right-line"></i>
           </button>
         </div>
       </div>
-    </div>
+    </aside>
 
-    <!-- Receipt Modal -->
-    <div v-if="showReceipt" class="modal fade show d-block" style="background: rgba(15,23,42,0.7);" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg rounded-4 p-4" style="font-family: 'Courier New', monospace;">
-          <div class="text-center mb-4">
-            <h4 class="fw-bold mb-1">{{ settings.company_name }}</h4>
-            <p class="small text-secondary mb-0">{{ settings.address }}</p>
-            <p class="small text-secondary mb-0">{{ settings.phone }}</p>
-            <hr class="my-3" style="border-style: dashed;" />
+    <!-- Receipt -->
+    <div v-if="showReceipt" class="receipt-overlay">
+      <div class="receipt-modal">
+        <div class="receipt-brand">
+          <h2>{{ settings.company_name }}</h2>
+          <p>{{ settings.address }}</p>
+          <p>{{ settings.phone }}</p>
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <div class="receipt-meta">
+          <div><span>Receipt</span><strong>{{ receipt.reference }}</strong></div>
+          <div><span>Date</span><strong>{{ new Date().toLocaleString() }}</strong></div>
+          <div><span>Method</span><strong>{{ receipt.payment_method }}</strong></div>
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <div class="receipt-lines">
+          <div v-for="(item, i) in receipt.items" :key="i">
+            <strong>{{ item.menu_item?.name }}</strong>
+            <span>{{ item.quantity }} × {{ item.price }}</span>
+            <b>KSh {{ (item.quantity * item.price).toLocaleString('en-KE') }}</b>
           </div>
-          <div class="small mb-3">
-            <div class="d-flex justify-content-between mb-1"><span>Receipt:</span><span>{{ receipt.reference }}</span></div>
-            <div class="d-flex justify-content-between mb-1"><span>Date:</span><span>{{ new Date().toLocaleString() }}</span></div>
-            <div class="d-flex justify-content-between"><span>Method:</span><span class="text-uppercase fw-bold">{{ receipt.payment_method }}</span></div>
-          </div>
-          <hr class="my-3" style="border-style: dashed;" />
-          <div class="mb-3">
-            <div v-for="(item, i) in receipt.items" :key="i" class="mb-2">
-              <div class="fw-bold small text-truncate">{{ item.menu_item?.name }}</div>
-              <div class="d-flex justify-content-between small text-secondary">
-                <span>{{ item.quantity }} x {{ item.price }}</span>
-                <span>KSh {{ item.quantity * item.price }}</span>
-              </div>
-            </div>
-          </div>
-          <hr class="my-3" style="border-style: dashed;" />
-          <div class="small">
-            <div class="d-flex justify-content-between mb-1"><span>Subtotal:</span><span>KSh {{ receipt.subtotal }}</span></div>
-            <div v-if="settings.show_tax" class="d-flex justify-content-between mb-1"><span>Tax:</span><span>KSh {{ receipt.tax }}</span></div>
-            <div class="d-flex justify-content-between fw-bold fs-5 mt-2"><span>TOTAL:</span><span>KSh {{ receipt.total }}</span></div>
-            <div v-if="receipt.payment_method === 'cash'" class="d-flex justify-content-between mt-2"><span>Cash:</span><span>KSh {{ receipt.cash_received }}</span></div>
-            <div v-if="receipt.payment_method === 'cash'" class="d-flex justify-content-between"><span>Change:</span><span>KSh {{ receipt.change_amount }}</span></div>
-          </div>
-          <hr class="my-3" style="border-style: dashed;" />
-          <div class="text-center small text-secondary mt-3"><p class="mb-1">{{ settings.receipt_footer }}</p></div>
-          <div class="d-flex gap-2 mt-4">
-            <button class="btn btn-outline-secondary w-100" @click="showReceipt = false">Close</button>
-            <button class="btn btn-primary w-100 fw-bold" @click="printReceipt">Print</button>
-          </div>
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <div class="receipt-totals">
+          <div><span>Subtotal</span><strong>KSh {{ receipt.subtotal }}</strong></div>
+          <div v-if="settings.show_tax"><span>Tax</span><strong>KSh {{ receipt.tax }}</strong></div>
+          <div class="receipt-grand"><span>Total</span><strong>KSh {{ receipt.total }}</strong></div>
+          <div v-if="receipt.payment_method === 'cash'"><span>Cash received</span><strong>KSh {{ receipt.cash_received }}</strong></div>
+          <div v-if="receipt.payment_method === 'cash'"><span>Change</span><strong>KSh {{ receipt.change_amount }}</strong></div>
+        </div>
+
+        <p class="receipt-footer">{{ settings.receipt_footer }}</p>
+
+        <div class="receipt-actions">
+          <button @click="showReceipt = false">Close</button>
+          <button @click="printReceipt">Print receipt</button>
         </div>
       </div>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
@@ -230,14 +315,14 @@ const fetchData = async () => {
   fetching.value = true
   try {
     const [pRes, cRes, tRes] = await Promise.all([
-      api.get('/menu-items'), 
+      api.get('/menu-items'),
       api.get('/categories'),
       api.get('/tables')
     ])
     products.value = pRes.data
     categories.value = cRes.data
     tables.value = tRes.data
-  } catch (err) { showAlert('Failed to load data.', 'danger') } 
+  } catch (err) { showAlert('Failed to load data.', 'danger') }
   finally { fetching.value = false }
 }
 
@@ -283,13 +368,13 @@ const canCheckout = computed(() => {
 const addToCart = (product: any) => {
   if (getAvailableStock(product) <= 0) { showAlert(`Out of stock for ${product.name}`, 'danger'); return }
   const existing = cart.value.find(item => item.id === product.id)
-  if (existing) { existing.qty++; showAlert(`Added another ${product.name}`, 'success') } 
+  if (existing) { existing.qty++; showAlert(`Added another ${product.name}`, 'success') }
   else { cart.value.push({ ...product, qty: 1 }); showAlert(`${product.name} added`, 'success') }
 }
 
-const updateQty = (item: any, amount: number) => { 
+const updateQty = (item: any, amount: number) => {
   if (amount > 0 && getAvailableStock(item) <= 0) { showAlert(`No more stock available for ${item.name}`, 'danger'); return }
-  item.qty += amount; if (item.qty <= 0) removeFromCart(cart.value.indexOf(item)) 
+  item.qty += amount; if (item.qty <= 0) removeFromCart(cart.value.indexOf(item))
 }
 
 const removeFromCart = (index: number) => { cart.value.splice(index, 1) }
@@ -302,11 +387,11 @@ const holdOrder = async () => {
     await api.post('/orders', {
       items: cart.value.map(i => ({ menu_item_id: i.id, quantity: i.qty, price: i.price })),
       table_number: tableNumber.value,
-      status: 'held', // Mark as held
+      status: 'held',
     })
     showAlert('Order held successfully. You can resume it from the Held Orders page.', 'success')
     clearCart()
-    fetchData() // Refresh stock
+    fetchData()
   } catch (err: any) {
     showAlert(err.response?.data?.message || 'Failed to hold order', 'danger')
   } finally { holding.value = false }
@@ -337,10 +422,917 @@ const printReceipt = () => window.print()
 </script>
 
 <style scoped>
-.product-card { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; border: 1px solid transparent; }
-.product-card:hover { transform: translateY(-4px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.08) !important; border-color: #06b6d4; }
-@media (max-width: 991.98px) { #cart-panel { height: 50vh; position: sticky; bottom: 0; z-index: 100; border-left: none !important; border-top: 2px solid #06b6d4 !important; } }
-@media (min-width: 992px) { #cart-panel { height: 100% !important; } }
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+.pos-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: #f7f9f9;
+  color: #27343a;
+}
+
+.menu-area {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 24px 28px 18px;
+  background: #fff;
+  border-bottom: 1px solid #e7ebec;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  color: #8a969a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.menu-header h1,
+.order-header h2 {
+  margin: 0;
+  color: #263238;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -.5px;
+}
+
+.subheading {
+  margin: 5px 0 0;
+  color: #899499;
+  font-size: 12px;
+}
+
+.order-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #637177;
+  font-size: 12px;
+}
+
+.order-count i {
+  color: #078da2;
+  font-size: 17px;
+}
+
+.menu-tools {
+  padding: 16px 28px 12px;
+  background: #fff;
+  border-bottom: 1px solid #e7ebec;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 540px;
+  height: 41px;
+  padding: 0 12px;
+  border: 1px solid #e0e6e7;
+  border-radius: 5px;
+  background: #fafcfc;
+}
+
+.search-box > i {
+  color: #849196;
+  font-size: 17px;
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #344148;
+  font-size: 13px;
+}
+
+.search-box button {
+  border: 0;
+  background: transparent;
+  color: #899499;
+}
+
+.category-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-top: 14px;
+  scrollbar-width: none;
+}
+
+.category-list::-webkit-scrollbar {
+  display: none;
+}
+
+.category-list button {
+  flex-shrink: 0;
+  padding: 7px 13px;
+  border: 1px solid #e1e7e8;
+  border-radius: 4px;
+  background: #fff;
+  color: #68767c;
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.category-list button.active {
+  border-color: #078da2;
+  background: #078da2;
+  color: #fff;
+}
+
+.products-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 28px 35px;
+}
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 13px;
+}
+
+.product-item {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e4e9e9;
+  border-radius: 5px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  transition: border-color .15s, background .15s;
+}
+
+.product-item:hover:not(:disabled) {
+  border-color: #71bdc6;
+  background: #fcfefe;
+}
+
+.product-item:focus-visible {
+  outline: 2px solid #078da2;
+  outline-offset: 2px;
+}
+
+.product-item.unavailable {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.product-image {
+  display: flex;
+  height: 112px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #f1f5f5;
+  color: #91a1a5;
+}
+
+.product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-image i {
+  font-size: 31px;
+}
+
+.product-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 12px 7px;
+}
+
+.product-name {
+  overflow: hidden;
+  color: #35434a;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-category {
+  overflow: hidden;
+  color: #99a3a7;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-info strong {
+  margin-top: 5px;
+  color: #078da2;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.stock-label {
+  padding: 0 12px 11px;
+  color: #6c9b7d;
+  font-size: 10px;
+}
+
+.stock-label.stock-empty {
+  color: #bf6862;
+}
+
+.add-product {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  width: 25px;
+  height: 25px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: #eaf6f7;
+  color: #078da2;
+  font-size: 17px;
+}
+
+.product-item:disabled .add-product {
+  display: none;
+}
+
+.loading-products,
+.empty-products {
+  display: flex;
+  min-height: 260px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #8b979b;
+  font-size: 12px;
+}
+
+.empty-products > i {
+  font-size: 30px;
+}
+
+.empty-products h3 {
+  margin: 0;
+  color: #45545a;
+  font-size: 15px;
+}
+
+.empty-products p {
+  margin: 0;
+}
+
+.order-panel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  border-left: 1px solid #e1e7e8;
+  background: #fff;
+}
+
+.order-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 22px 19px 17px;
+  border-bottom: 1px solid #e8eded;
+}
+
+.order-header h2 {
+  font-size: 18px;
+}
+
+.clear-button {
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: #bd6862;
+  font-size: 11px;
+}
+
+.clear-button:disabled {
+  color: #b5bec1;
+  cursor: not-allowed;
+}
+
+.order-items {
+  flex: 1;
+  min-height: 100px;
+  overflow-y: auto;
+  padding: 8px 18px;
+}
+
+.empty-cart {
+  display: flex;
+  height: 100%;
+  min-height: 190px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.empty-cart > i {
+  margin-bottom: 12px;
+  color: #b6c4c7;
+  font-size: 34px;
+}
+
+.empty-cart h3 {
+  margin: 0 0 6px;
+  color: #536168;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.empty-cart p {
+  max-width: 200px;
+  margin: 0;
+  color: #9aa5a9;
+  font-size: 11px;
+}
+
+.cart-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cart-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid #edf0f0;
+}
+
+.cart-item-image {
+  display: flex;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #f0f5f5;
+  color: #8a9a9e;
+}
+
+.cart-item-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cart-item-image i {
+  font-size: 19px;
+}
+
+.cart-item-info {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cart-item-info > strong {
+  overflow: hidden;
+  color: #36444a;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cart-item-info > span {
+  color: #078da2;
+  font-size: 11px;
+}
+
+.quantity-control {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border: 1px solid #e2e8e9;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.quantity-control button {
+  width: 27px;
+  height: 25px;
+  border: 0;
+  background: #f7f9f9;
+  color: #526168;
+  font-size: 15px;
+}
+
+.quantity-control span {
+  min-width: 27px;
+  color: #35434a;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cart-item-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.cart-item-total strong {
+  color: #35434a;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.cart-item-total button {
+  border: 0;
+  background: transparent;
+  color: #b77b76;
+  font-size: 14px;
+}
+
+.checkout-area {
+  padding: 15px 18px 18px;
+  border-top: 1px solid #e7ecec;
+  background: #fbfcfc;
+}
+
+.table-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 13px;
+}
+
+.table-field label,
+.payment-input label {
+  color: #758287;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.table-field select {
+  width: 100%;
+  height: 37px;
+  padding: 0 10px;
+  border: 1px solid #dfe6e7;
+  border-radius: 4px;
+  background: #fff;
+  color: #35434a;
+  font-size: 12px;
+}
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 0;
+  border-top: 1px solid #e7ecec;
+  border-bottom: 1px solid #e7ecec;
+}
+
+.totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #7c888d;
+  font-size: 11px;
+}
+
+.totals strong {
+  color: #435158;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.totals .grand-total {
+  align-items: center;
+  margin-top: 4px;
+  color: #35434a;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.totals .grand-total strong {
+  color: #078da2;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.payment-heading {
+  margin: 14px 0 8px;
+  color: #758287;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.payment-methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.payment-methods button {
+  display: flex;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #dfe6e7;
+  border-radius: 4px;
+  background: #fff;
+  color: #68767c;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.payment-methods button i {
+  font-size: 16px;
+}
+
+.payment-methods button.selected {
+  border-color: #078da2;
+  background: #edf8f9;
+  color: #087f91;
+}
+
+.payment-input {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.input-with-prefix {
+  display: flex;
+  height: 39px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 1px solid #dfe6e7;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.input-with-prefix span,
+.input-with-prefix i {
+  color: #879398;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.input-with-prefix input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #35434a;
+  font-size: 13px;
+}
+
+.payment-feedback {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.payment-feedback strong {
+  font-size: 12px;
+}
+
+.payment-sufficient {
+  background: #edf7f0;
+  color: #39805a;
+}
+
+.payment-short {
+  background: #fbefee;
+  color: #b65e57;
+}
+
+.checkout-actions {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.checkout-actions button {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hold-button {
+  border: 1px solid #d8e1e2;
+  background: #fff;
+  color: #526168;
+}
+
+.pay-button {
+  border: 1px solid #078da2;
+  background: #078da2;
+  color: #fff;
+}
+
+.pay-button:hover:not(:disabled) {
+  background: #087c8e;
+}
+
+.checkout-actions button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* Receipt */
+.receipt-overlay {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 18px;
+  background: rgba(25, 37, 42, .62);
+}
+
+.receipt-modal {
+  width: 100%;
+  max-width: 390px;
+  padding: 25px;
+  border-radius: 6px;
+  background: #fff;
+  color: #28363b;
+  font-family: 'Courier New', monospace;
+}
+
+.receipt-brand {
+  text-align: center;
+}
+
+.receipt-brand h2 {
+  margin: 0 0 7px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.receipt-brand p {
+  margin: 2px 0;
+  color: #77858a;
+  font-size: 11px;
+}
+
+.receipt-divider {
+  margin: 16px 0;
+  border-top: 1px dashed #bdc7ca;
+}
+
+.receipt-meta,
+.receipt-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.receipt-meta > div,
+.receipt-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+}
+
+.receipt-meta span,
+.receipt-totals span {
+  color: #7d898d;
+}
+
+.receipt-meta strong,
+.receipt-totals strong {
+  text-align: right;
+}
+
+.receipt-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.receipt-lines > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 10px;
+  font-size: 11px;
+}
+
+.receipt-lines > div strong {
+  grid-column: 1 / -1;
+}
+
+.receipt-lines > div span {
+  color: #7d898d;
+}
+
+.receipt-lines > div b {
+  text-align: right;
+}
+
+.receipt-totals .receipt-grand {
+  margin-top: 5px;
+  padding-top: 10px;
+  border-top: 1px solid #e4e9e9;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.receipt-footer {
+  margin: 18px 0 0;
+  color: #7d898d;
+  text-align: center;
+  font-size: 11px;
+}
+
+.receipt-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 22px;
+  font-family: inherit;
+}
+
+.receipt-actions button {
+  min-height: 38px;
+  border: 1px solid #dce4e5;
+  border-radius: 4px;
+  background: #fff;
+  color: #536168;
+  font-size: 12px;
+}
+
+.receipt-actions button:last-child {
+  border-color: #078da2;
+  background: #078da2;
+  color: #fff;
+}
+
+@media (max-width: 991px) {
+  .pos-page {
+    display: flex;
+    height: auto;
+    min-height: 100dvh;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .menu-area {
+    min-height: 55vh;
+  }
+
+  .products-scroll {
+    overflow: visible;
+  }
+
+  .order-panel {
+    min-height: 570px;
+    border-top: 2px solid #078da2;
+    border-left: 0;
+  }
+
+  .order-items {
+    max-height: 320px;
+    min-height: 160px;
+  }
+}
+
+@media (max-width: 600px) {
+  .menu-header {
+    padding: 18px 15px 14px;
+  }
+
+  .menu-tools {
+    padding: 13px 15px 10px;
+  }
+
+  .products-scroll {
+    padding: 16px 14px 25px;
+  }
+
+  .products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .product-image {
+    height: 100px;
+  }
+
+  .product-info {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  .product-name {
+    font-size: 12px;
+  }
+
+  .product-info strong {
+    font-size: 13px;
+  }
+
+  .stock-label {
+    padding-left: 9px;
+    font-size: 9px;
+  }
+
+  .order-header {
+    padding: 17px 14px;
+  }
+
+  .order-items {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .checkout-area {
+    padding: 14px;
+  }
+
+  .receipt-modal {
+    padding: 20px;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .receipt-modal,
+  .receipt-modal * {
+    visibility: visible !important;
+  }
+
+  .receipt-overlay {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  .receipt-modal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    padding: 10px;
+    box-shadow: none;
+  }
+
+  .receipt-actions {
+    display: none !important;
+  }
+}
 </style>

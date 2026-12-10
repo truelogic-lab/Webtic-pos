@@ -130,3 +130,178 @@ const fetchReport = async () => {
 
 onMounted(fetchReport)
 </script>
+
+<style scoped>
+/* Financial reports: clean accounting interface */
+.bg-light.min-vh-100 {
+  background: #f6f8f9 !important;
+}
+
+.container-fluid {
+  max-width: 1320px !important;
+}
+
+h2 {
+  color: #172b35;
+  font-size: 1.65rem;
+  letter-spacing: -0.045em;
+}
+
+h6 {
+  color: #203640;
+  font-size: 0.94rem;
+  letter-spacing: -0.015em;
+}
+
+.text-secondary {
+  color: #74838b !important;
+}
+
+.bg-white.border.rounded-3 {
+  border-color: #e5ebee !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+.shadow-sm {
+  box-shadow: none !important;
+}
+
+.px-4.py-3.border-bottom {
+  background: #fff;
+  min-height: 54px;
+}
+
+input[type="date"] {
+  min-width: 135px;
+  color: #334952;
+  font-size: 0.82rem;
+  box-shadow: none !important;
+}
+
+input[type="date"]:focus {
+  border-color: #19a9b8 !important;
+}
+
+.btn-primary {
+  background: #159eae;
+  border-color: #159eae;
+  border-radius: 7px;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background: #108b99;
+  border-color: #108b99;
+}
+
+.table {
+  color: #344952;
+  font-size: 0.88rem;
+}
+
+.table > :not(caption) > * > * {
+  padding-top: 0.78rem;
+  padding-bottom: 0.78rem;
+  border-bottom-color: #edf1f3;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .bg-light td {
+  background: #f7f9fa;
+  color: #657780 !important;
+  font-size: 0.72rem;
+  letter-spacing: 0.065em;
+}
+
+.table .fw-bold {
+  color: #203640;
+}
+
+.table .text-danger {
+  color: #c45d5d !important;
+}
+
+.table .text-success {
+  color: #16866e !important;
+}
+
+.table .bg-primary.bg-opacity-10 td {
+  background: #eaf6f7;
+  color: #147f8d;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+.table .bg-success.bg-opacity-10 td {
+  background: #edf7f2;
+  color: #16795f;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+.table thead th {
+  background: #f7f9fa;
+  color: #71818a;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+
+.table-hover tbody tr:hover td {
+  background: #f8fbfc;
+}
+
+.row.g-4 {
+  --bs-gutter-x: 1rem;
+  --bs-gutter-y: 1rem;
+}
+
+@media (max-width: 767.98px) {
+  .bg-light.min-vh-100 {
+    padding: 1rem !important;
+  }
+
+  .container-fluid {
+    padding: 0 !important;
+  }
+
+  h2 {
+    font-size: 1.4rem;
+  }
+
+  .d-flex.flex-column.flex-md-row {
+    align-items: stretch !important;
+  }
+
+  .bg-white.border.rounded-3.p-2 {
+    flex-wrap: wrap;
+  }
+
+  input[type="date"] {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bg-white.border.rounded-3.p-2 button {
+    width: 100%;
+  }
+
+  .px-4 {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+
+  .table {
+    font-size: 0.81rem;
+  }
+
+  .table > :not(caption) > * > * {
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+  }
+}
+</style>

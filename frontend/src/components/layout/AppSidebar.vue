@@ -1,161 +1,205 @@
 <template>
-  <aside class="bg-white border-end d-flex flex-column" style="width: 260px; height: 100vh; position: fixed; top: 0; left: 0; z-index: 1040; transition: transform 0.3s ease;" :style="isOpen ? 'transform: translateX(0);' : 'transform: translateX(-100%);'">
-    <div class="p-4 border-bottom d-flex align-items-center justify-content-between">
-      <router-link to="/" class="text-decoration-none d-flex align-items-center">
-        <div v-if="settings.logo_path" class="rounded-3 me-2 overflow-hidden" style="width:32px;height:32px;">
-          <img :src="`http://127.0.0.1:8000/storage/${settings.logo_path}`" class="w-100 h-100" style="object-fit: cover;" />
+  <aside class="app-sidebar bg-white border-end d-flex flex-column">
+    <div class="sidebar-brand p-3 border-bottom d-flex align-items-center justify-content-between">
+      <router-link to="/" class="text-decoration-none d-flex align-items-center min-w-0">
+        <div v-if="settings.logo_path" class="brand-logo me-2 overflow-hidden">
+          <img :src="`http://127.0.0.1:8000/storage/${settings.logo_path}`" class="w-100 h-100" style="object-fit:cover" />
         </div>
-        <span v-else class="d-inline-flex align-items-center justify-content-center rounded-3 me-2" style="width:32px;height:32px;background:#06b6d4;">
+        <span v-else class="brand-logo brand-icon me-2">
           <i class="ri-restaurant-2-line text-white"></i>
         </span>
-        <span class="fs-5 fw-bold text-dark text-truncate" style="max-width: 150px;">{{ settings.company_name }}</span>
+        <span class="fw-bold text-dark text-truncate">{{ settings.company_name }}</span>
       </router-link>
-      <button class="btn btn-sm btn-light d-lg-none" @click="$emit('close')"><i class="ri-close-line fs-5"></i></button>
+      <button class="btn btn-sm btn-light d-lg-none" @click="$emit('close')">
+        <i class="ri-close-line fs-5"></i>
+      </button>
     </div>
 
-    <div class="flex-grow-1 overflow-auto py-3">
-      <ul class="nav flex-column gap-1 px-2">
-        
+    <div class="sidebar-scroll flex-grow-1 overflow-auto py-3">
+      <ul class="nav flex-column px-3">
+
+        <li class="nav-heading">WORKSPACE</li>
+
         <li v-if="currentRole === 'admin'" class="nav-item">
-          <router-link to="/pos" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary" exact-active-class="bg-primary bg-opacity-10 text-primary">
-            <i class="ri-dashboard-line me-3 fs-5"></i> Home
-          </router-link>
-        </li>
-        
-        <li class="nav-item">
-          <router-link to="/pos/new-order" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-            <i class="ri-shopping-cart-2-line me-3 fs-5"></i> Sell
+          <router-link to="/pos" class="nav-link" active-class="active" exact-active-class="active">
+            <i class="ri-dashboard-line"></i><span>Dashboard</span>
           </router-link>
         </li>
 
         <li class="nav-item">
-          <router-link to="/pos/held-orders" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-            <i class="ri-file-pause-line me-3 fs-5"></i> Hold
+          <router-link to="/pos/new-order" class="nav-link" active-class="active">
+            <i class="ri-shopping-cart-2-line"></i><span>Point of Sale</span>
           </router-link>
         </li>
 
         <li class="nav-item">
-          <router-link to="/pos/kitchen" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-            <i class="ri-fire-line me-3 fs-5"></i> Kitchen
+          <router-link to="/pos/orders" class="nav-link" active-class="active">
+            <i class="ri-file-list-3-line"></i><span>Sales & Orders</span>
           </router-link>
         </li>
 
         <li class="nav-item">
-          <button class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium w-100 text-start border-0 bg-transparent" @click="$emit('manageRegister')">
-            <i class="ri-wallet-3-line me-3 fs-5"></i> Drawer
+          <router-link to="/pos/held-orders" class="nav-link" active-class="active">
+            <i class="ri-pause-circle-line"></i><span>Held Orders</span>
+          </router-link>
+        </li>
+
+        <li class="nav-item">
+          <router-link to="/pos/kitchen" class="nav-link" active-class="active">
+            <i class="ri-fire-line"></i><span>Kitchen Display</span>
+          </router-link>
+        </li>
+
+        <li class="nav-item">
+          <router-link to="/pos/tables" class="nav-link" active-class="active">
+            <i class="ri-layout-grid-line"></i><span>Table Management</span>
+          </router-link>
+        </li>
+
+        <li class="nav-item">
+          <button class="nav-link w-100 text-start border-0 bg-transparent" @click="$emit('manageRegister')">
+            <i class="ri-safe-2-line"></i><span>Cash Register</span>
           </button>
         </li>
 
         <li class="nav-item">
-          <router-link to="/pos/shift-history" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-            <i class="ri-history-line me-3 fs-5"></i> Shifts
+          <router-link to="/pos/shift-history" class="nav-link" active-class="active">
+            <i class="ri-history-line"></i><span>Shift History</span>
           </router-link>
         </li>
 
         <template v-if="currentRole === 'admin'">
-          <li class="nav-item mt-3">
-            <span class="text-uppercase text-muted small fw-bold px-3 mb-2 d-block" style="font-size: 0.7rem;">Stock</span>
-          </li>
-          <li class="nav-item">
-            <router-link to="/pos/menu" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-              <i class="ri-restaurant-line me-3 fs-5"></i> Menu
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link to="/pos/inventory" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-              <i class="ri-stack-line me-3 fs-5"></i> Stock
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link to="/pos/tables" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-              <i class="ri-table-line me-3 fs-5"></i> Tables
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link to="/pos/purchases" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-              <i class="ri-shopping-basket-2-line me-3 fs-5"></i> Buy
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link to="/pos/units" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-              <i class="ri-scales-3-line me-3 fs-5"></i> Units
-            </router-link>
-          </li>
-        </template>
+          <li class="nav-heading mt-4">STOCK & MENU</li>
 
-        <template v-if="currentRole === 'admin'">
-          <li class="nav-item mt-3">
-            <span class="text-uppercase text-muted small fw-bold px-3 mb-2 d-block" style="font-size: 0.7rem;">People</span>
-          </li>
           <li class="nav-item">
-            <router-link to="/pos/customers" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-              <i class="ri-user-star-line me-3 fs-5"></i> Clients
+            <router-link to="/pos/menu" class="nav-link" active-class="active">
+              <i class="ri-restaurant-line"></i><span>Menu Items</span>
             </router-link>
           </li>
-          <li class="nav-item">
-            <router-link to="/pos/suppliers" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-              <i class="ri-truck-line me-3 fs-5"></i> Vendors
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link to="/pos/staff" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-              <i class="ri-team-line me-3 fs-5"></i> Staff
-            </router-link>
-          </li>
-        </template>
 
-        <li v-if="currentRole === 'admin'" class="nav-item mt-3">
-          <button class="nav-link d-flex align-items-center justify-content-between px-3 py-2 rounded-3 text-secondary fw-medium w-100 text-start border-0 bg-transparent" @click="financeOpen = !financeOpen">
-            <div class="d-flex align-items-center"><i class="ri-money-dollar-circle-line me-3 fs-5"></i> Finance</div>
-            <i class="ri-arrow-down-s-line" :style="{ transform: financeOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }"></i>
-          </button>
-          <div v-if="financeOpen" class="ms-4 mt-1 border-start border-2 border-light ps-2">
-            <router-link to="/pos/orders" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium small" active-class="bg-primary bg-opacity-10 text-primary"><i class="ri-file-list-3-line me-2 fs-6"></i> Sales</router-link>
-            <router-link to="/pos/expenses" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium small" active-class="bg-primary bg-opacity-10 text-primary"><i class="ri-wallet-line me-2 fs-6"></i> Costs</router-link>
-            <router-link to="/pos/payments" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium small" active-class="bg-primary bg-opacity-10 text-primary"><i class="ri-bank-card-line me-2 fs-6"></i> Payouts</router-link>
-            <router-link to="/pos/reports" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium small" active-class="bg-primary bg-opacity-10 text-primary"><i class="ri-bar-chart-2-line me-2 fs-6"></i> Reports</router-link>
-            <router-link to="/pos/balance-sheet" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium small" active-class="bg-primary bg-opacity-10 text-primary"><i class="ri-file-list-2-line me-2 fs-6"></i> Balance</router-link>
-            <router-link to="/pos/daily-report" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium small" active-class="bg-primary bg-opacity-10 text-primary"><i class="ri-file-chart-line me-2 fs-6"></i> Daily</router-link>
-            <router-link to="/pos/cash-flow" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium small" active-class="bg-primary bg-opacity-10 text-primary"><i class="ri-line-chart-line me-2 fs-6"></i> Cashflow</router-link>
-            <router-link to="/pos/formulas" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium small" active-class="bg-primary bg-opacity-10 text-primary"><i class="ri-book-read-line me-2 fs-6"></i> Math</router-link>
-          </div>
-        </li>
-
-        <template v-if="currentRole === 'admin'">
-          <li class="nav-item mt-3">
-            <span class="text-uppercase text-muted small fw-bold px-3 mb-2 d-block" style="font-size: 0.7rem;">Admin</span>
-          </li>
           <li class="nav-item">
-            <router-link to="/pos/settings" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-              <i class="ri-settings-4-line me-3 fs-5"></i> Setup
+            <router-link to="/pos/inventory" class="nav-link" active-class="active">
+              <i class="ri-archive-stack-line"></i><span>Inventory</span>
             </router-link>
           </li>
+
           <li class="nav-item">
-            <router-link to="/pos/audit-log" class="nav-link d-flex align-items-center px-3 py-2 rounded-3 text-secondary fw-medium" active-class="bg-primary bg-opacity-10 text-primary">
-              <i class="ri-shield-check-line me-3 fs-5"></i> Audit
+            <router-link to="/pos/purchases" class="nav-link" active-class="active">
+              <i class="ri-shopping-basket-2-line"></i><span>Purchases</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
+            <router-link to="/pos/units" class="nav-link" active-class="active">
+              <i class="ri-scales-3-line"></i><span>Units of Measure</span>
+            </router-link>
+          </li>
+
+          <li class="nav-heading mt-4">PEOPLE</li>
+
+          <li class="nav-item">
+            <router-link to="/pos/customers" class="nav-link" active-class="active">
+              <i class="ri-user-heart-line"></i><span>Customers</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
+            <router-link to="/pos/suppliers" class="nav-link" active-class="active">
+              <i class="ri-truck-line"></i><span>Suppliers</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
+            <router-link to="/pos/staff" class="nav-link" active-class="active">
+              <i class="ri-team-line"></i><span>Staff & Users</span>
+            </router-link>
+          </li>
+
+          <li class="nav-heading mt-4">FINANCE & REPORTS</li>
+
+          <li class="nav-item">
+            <router-link to="/pos/payments" class="nav-link" active-class="active">
+              <i class="ri-bank-card-line"></i><span>Payment Records</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
+            <router-link to="/pos/expenses" class="nav-link" active-class="active">
+              <i class="ri-wallet-3-line"></i><span>Expenses</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
+            <router-link to="/pos/cash-flow" class="nav-link" active-class="active">
+              <i class="ri-exchange-funds-line"></i><span>Cash Flow</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
+            <router-link to="/pos/reports" class="nav-link" active-class="active">
+              <i class="ri-bar-chart-box-line"></i><span>Business Reports</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
+            <router-link to="/pos/daily-report" class="nav-link" active-class="active">
+              <i class="ri-calendar-check-line"></i><span>Daily Report</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
+            <router-link to="/pos/balance-sheet" class="nav-link" active-class="active">
+              <i class="ri-file-chart-line"></i><span>Balance Sheet</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
+            <router-link to="/pos/formulas" class="nav-link" active-class="active">
+              <i class="ri-calculator-line"></i><span>Costing Formulas</span>
+            </router-link>
+          </li>
+
+          <li class="nav-heading mt-4">ADMINISTRATION</li>
+
+          <li class="nav-item">
+            <router-link to="/pos/settings" class="nav-link" active-class="active">
+              <i class="ri-settings-3-line"></i><span>Business Settings</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
+            <router-link to="/pos/audit-log" class="nav-link" active-class="active">
+              <i class="ri-shield-check-line"></i><span>Audit Trail</span>
             </router-link>
           </li>
         </template>
       </ul>
     </div>
 
-    <div class="p-3 border-top mt-auto">
+    <div class="sidebar-user p-3 border-top">
       <div class="d-flex align-items-center justify-content-between">
-        <div class="d-flex align-items-center">
-          <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-2 fw-bold text-primary" style="width: 36px; height: 36px;">{{ currentRole === 'admin' ? 'M' : 'C' }}</div>
-          <div>
-            <div class="fw-semibold small text-dark">{{ currentRole === 'admin' ? 'Manager' : 'Cashier' }}</div>
-            <div class="text-muted" style="font-size: 0.75rem; text-transform: capitalize;">{{ currentRole === 'admin' ? 'Manager' : 'Cashier' }}</div>
+        <div class="d-flex align-items-center min-w-0">
+          <div class="user-avatar me-2">
+            {{ currentRole === 'admin' ? 'M' : 'C' }}
+          </div>
+          <div class="min-w-0">
+            <div class="fw-semibold small text-dark">
+              {{ currentRole === 'admin' ? 'Manager' : 'Cashier' }}
+            </div>
+            <div class="text-muted small">
+              {{ currentRole === 'admin' ? 'Administrator' : 'Sales staff' }}
+            </div>
           </div>
         </div>
-        <button @click="handleLogout" class="btn btn-link text-secondary p-0" title="Log out"><i class="ri-logout-box-r-line fs-5"></i></button>
+        <button @click="handleLogout" class="btn btn-link text-secondary p-1" title="Log out">
+          <i class="ri-logout-box-r-line fs-5"></i>
+        </button>
       </div>
     </div>
   </aside>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
 import { useAuth } from '../../composables/useAuth'
 import { useSettings } from '../../composables/useSettings'
 import { useRouter } from 'vue-router'
@@ -167,10 +211,113 @@ const router = useRouter()
 const { currentRole, logout } = useAuth()
 const { settings } = useSettings()
 
-const financeOpen = ref(false)
-
 const handleLogout = async () => {
   await logout()
   router.push('/login')
 }
 </script>
+
+<style scoped>
+.app-sidebar {
+  width: 260px;
+  height: 100vh;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 1040;
+  transition: transform .25s ease;
+}
+
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 8px;
+}
+
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #159eae;
+  font-size: 18px;
+}
+
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #dce5e8 transparent;
+}
+
+.nav-heading {
+  list-style: none;
+  padding: 10px 11px 7px;
+  color: #94a2a9;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin: 2px 0;
+  border-radius: 7px;
+  color: #60727b;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background .15s ease, color .15s ease;
+}
+
+.nav-link > i {
+  width: 19px;
+  flex: 0 0 19px;
+  font-size: 18px;
+  text-align: center;
+}
+
+.nav-link:hover {
+  color: #168b99;
+  background: #f3f8f9;
+}
+
+.nav-link.active {
+  color: #118b99;
+  background: #eaf6f7;
+  font-weight: 650;
+}
+
+.sidebar-user {
+  background: #fff;
+}
+
+.user-avatar {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #118b99;
+  background: #eaf6f7;
+  font-weight: 700;
+}
+
+@media (min-width: 992px) {
+  .app-sidebar {
+    transform: translateX(0) !important;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .app-sidebar {
+    transform: translateX(-100%);
+  }
+
+  .app-sidebar:has(+ .sidebar-open) {
+    transform: translateX(0);
+  }
+}
+</style>
