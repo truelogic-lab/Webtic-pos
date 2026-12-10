@@ -127,3 +127,150 @@ const deleteCustomer = async (id: number) => {
   } catch (err) { showAlert('Failed to delete', 'danger') }
 }
 </script>
+
+<style scoped>
+.bg-light.min-vh-100 {
+  min-height: 100vh;
+  padding: 28px !important;
+  background: #f7f9fa !important;
+  color: #25343d;
+}
+
+.container-fluid {
+  max-width: 1200px !important;
+}
+
+h2 {
+  color: #25343d;
+  font-size: 23px;
+  font-weight: 700 !important;
+  letter-spacing: -.5px;
+}
+
+.text-secondary {
+  color: #849199 !important;
+}
+
+.bg-white {
+  background: #fff !important;
+}
+
+.border {
+  border-color: #e6edef !important;
+}
+
+.rounded-3 {
+  border-radius: 3px !important;
+}
+
+.shadow-sm {
+  box-shadow: none !important;
+}
+
+.bg-white.border.rounded-3.p-4 {
+  border-left: 3px solid #06b6d4 !important;
+}
+
+h6 {
+  color: #25343d;
+  font-size: 14px;
+}
+
+.text-primary {
+  color: #079bb4 !important;
+}
+
+.form-label {
+  color: #64737b !important;
+  font-size: 11px;
+}
+
+.form-control {
+  min-height: 40px;
+  border: 1px solid #dfe7ea;
+  border-radius: 3px;
+  font-size: 12px;
+  box-shadow: none !important;
+}
+
+.form-control:focus {
+  border-color: #06b6d4;
+  box-shadow: 0 0 0 2px rgba(6,182,212,.10) !important;
+}
+
+.btn {
+  border-radius: 3px !important;
+  font-size: 12px;
+  box-shadow: none !important;
+}
+
+.btn-primary {
+  background: #06a9c4 !important;
+  border-color: #06a9c4 !important;
+}
+
+.btn-primary:hover {
+  background: #078da6 !important;
+  border-color: #078da6 !important;
+}
+
+.btn-light {
+  background: #f5f8f9 !important;
+  border: 1px solid #e8edef !important;
+}
+
+.btn-light:hover {
+  background: #eaf9fb !important;
+}
+
+.table {
+  margin: 0;
+  font-size: 12px;
+}
+
+.table thead th {
+  background: #f8fafb !important;
+  color: #7c8991 !important;
+  font-size: 10px;
+  font-weight: 700 !important;
+  letter-spacing: .4px;
+  white-space: nowrap;
+}
+
+.table tbody td {
+  border-color: #edf0f2;
+  color: #52616a;
+  white-space: nowrap;
+}
+
+.table tbody tr:hover {
+  background: #fafdfe;
+}
+
+.table tbody td.fw-medium {
+  color: #25343d !important;
+}
+
+.text-success {
+  color: #16865b !important;
+}
+
+.text-danger {
+  color: #c34444 !important;
+}
+
+@media (max-width: 768px) {
+  .bg-light.min-vh-100 {
+    padding: 16px 12px !important;
+  }
+
+  .bg-white.border.rounded-3.p-4 {
+    padding: 16px !important;
+  }
+
+  .table th,
+  .table td {
+    padding: 13px !important;
+  }
+}
+</style>

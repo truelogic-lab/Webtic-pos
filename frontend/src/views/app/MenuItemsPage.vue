@@ -380,5 +380,177 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
 </script>
 
 <style scoped>
-.dropdown-hover:hover { background-color: #f8fafc; }
+.bg-light.min-vh-100 {
+  background: #f7f9fa !important;
+  color: #25343d;
+  padding: 28px !important;
+}
+
+.container-fluid {
+  max-width: 1200px !important;
+}
+
+h2 {
+  font-size: 23px;
+  font-weight: 700 !important;
+  letter-spacing: -0.5px;
+  color: #25343d;
+}
+
+p.text-secondary {
+  font-size: 13px;
+  color: #849199 !important;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e7edef !important;
+  border-left: 3px solid #06b6d4 !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  padding: 17px !important;
+  transition: background .15s ease;
+}
+
+.card:hover {
+  background: #fbfdfe;
+}
+
+.card h6 {
+  color: #25343d !important;
+  font-size: 14px;
+  font-weight: 650 !important;
+}
+
+.card .text-secondary {
+  color: #87939b !important;
+  font-size: 11px;
+}
+
+.card .bg-primary.bg-opacity-10 {
+  background: #e9f9fc !important;
+  color: #079bb4 !important;
+  border-radius: 3px !important;
+}
+
+.badge {
+  border-radius: 2px !important;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 6px 9px;
+}
+
+.bg-primary.bg-opacity-10.text-primary {
+  background: #e9f9fc !important;
+  color: #078da6 !important;
+}
+
+.btn {
+  border-radius: 3px !important;
+  font-size: 12px;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+.btn-primary {
+  background: #06a9c4 !important;
+  border-color: #06a9c4 !important;
+  color: #fff !important;
+}
+
+.btn-primary:hover {
+  background: #078da6 !important;
+  border-color: #078da6 !important;
+}
+
+.btn-outline-primary {
+  color: #079bb4 !important;
+  border-color: #b9e8ef !important;
+  background: #fff !important;
+}
+
+.btn-outline-primary:hover {
+  color: #fff !important;
+  background: #079bb4 !important;
+}
+
+.btn-light {
+  background: #f7f9fa !important;
+  border-color: #e8edef !important;
+}
+
+.btn-light:hover {
+  background: #edf4f6 !important;
+}
+
+.form-control,
+.form-select,
+.input-group-text {
+  min-height: 40px;
+  border-radius: 3px !important;
+  border-color: #dfe7ea !important;
+  font-size: 13px;
+  box-shadow: none !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #06b6d4 !important;
+  box-shadow: 0 0 0 2px rgba(6, 182, 212, .10) !important;
+}
+
+.form-label {
+  color: #52616a;
+  font-size: 12px !important;
+}
+
+.modal-content {
+  border: 1px solid #e5ebee !important;
+  border-radius: 5px !important;
+  box-shadow: 0 12px 35px rgba(20, 40, 50, .12) !important;
+}
+
+.modal-header,
+.modal-body {
+  border-color: #e8edef !important;
+}
+
+.modal-title {
+  font-size: 17px;
+  color: #25343d;
+}
+
+.list-group-item {
+  border-color: #edf0f2 !important;
+}
+
+.dropdown-hover:hover {
+  background: #eaf9fb !important;
+  color: #078da6 !important;
+}
+
+@media (max-width: 768px) {
+  .bg-light.min-vh-100 {
+    padding: 16px 12px !important;
+  }
+
+  .card {
+    padding: 12px !important;
+  }
+
+  .card > .d-flex {
+    align-items: flex-start !important;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .card > .d-flex > .d-flex:last-child {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .modal-dialog {
+    margin: 12px;
+  }
+}
 </style>

@@ -152,10 +152,143 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.table th, .table td {
+.bg-light.min-vh-100 {
+  background: #f6f8f9 !important;
+}
+
+.container-fluid {
+  max-width: 1250px !important;
+}
+
+h2 {
+  color: #1d3039;
+  font-size: 1.65rem;
+  letter-spacing: -0.045em;
+}
+
+.text-secondary {
+  color: #74838b !important;
+}
+
+.form-select {
+  min-height: 40px;
+  border-color: #e1e8eb !important;
+  border-radius: 7px;
+  color: #344952;
+  font-size: 0.84rem;
+  box-shadow: none !important;
+}
+
+.form-select:focus {
+  border-color: #159eae !important;
+}
+
+.bg-white.border {
+  background: #fff;
+  border-color: #e5ebee !important;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.table-responsive {
+  width: 100%;
+}
+
+.table {
+  color: #344952;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.table > :not(caption) > * > * {
+  padding: 0.9rem 1rem;
+  border-color: #edf1f3 !important;
   vertical-align: middle;
 }
-.table tbody tr:hover {
-  background-color: #f8fafc;
+
+.table thead th {
+  background: #f7f9fa;
+  color: #71818a;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  border-color: #e5ebee !important;
+}
+
+.table tbody tr:hover td {
+  background: #f8fbfc;
+}
+
+.table .text-dark {
+  color: #263b44 !important;
+}
+
+.table .text-success {
+  color: #16866e !important;
+}
+
+.table .text-info {
+  color: #168b9b !important;
+}
+
+.badge {
+  padding: 0.42rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.bg-success.bg-opacity-10 {
+  background: #edf7f2 !important;
+}
+
+.bg-info.bg-opacity-10 {
+  background: #eaf6f8 !important;
+}
+
+.bg-danger.bg-opacity-10 {
+  background: #fbefef !important;
+}
+
+.border-success {
+  border-color: #c9e7d9 !important;
+}
+
+.border-info {
+  border-color: #c7e7eb !important;
+}
+
+.border-danger {
+  border-color: #f0d2d2 !important;
+}
+
+@media (max-width: 767.98px) {
+  .bg-light.min-vh-100 {
+    padding: 1rem !important;
+  }
+
+  .container-fluid {
+    padding: 0 !important;
+  }
+
+  h2 {
+    font-size: 1.4rem;
+  }
+
+  .d-flex.flex-column.flex-md-row {
+    align-items: stretch !important;
+  }
+
+  .d-flex.gap-2 .form-select {
+    width: 100% !important;
+  }
+
+  .table {
+    font-size: 0.8rem;
+  }
+
+  .table > :not(caption) > * > * {
+    padding: 0.75rem;
+  }
 }
 </style>

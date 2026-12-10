@@ -148,3 +148,143 @@ const deleteTable = async (table: any) => {
   } catch (err) { showAlert('Failed to delete table', 'danger') }
 }
 </script>
+
+<style scoped>
+.bg-light.min-vh-100 {
+  background: #f6f8f9 !important;
+}
+
+.container-fluid {
+  max-width: 1200px !important;
+}
+
+h2 {
+  color: #1d3039;
+  font-size: 1.65rem;
+  letter-spacing: -0.045em;
+}
+
+h5, h6 {
+  color: #263b44;
+}
+
+.text-secondary {
+  color: #74838b !important;
+}
+
+.bg-white.border {
+  background: #fff;
+  border-color: #e5ebee !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+.shadow-sm {
+  box-shadow: none !important;
+}
+
+.form-label {
+  color: #657780 !important;
+  font-size: 0.77rem;
+}
+
+.form-control {
+  min-height: 42px;
+  border: 1px solid #e1e8eb;
+  border-radius: 7px;
+  color: #30464f;
+  font-size: 0.88rem;
+  box-shadow: none !important;
+}
+
+.form-control:focus {
+  border-color: #159eae;
+  box-shadow: 0 0 0 3px rgba(21, 158, 174, 0.09) !important;
+}
+
+.btn {
+  border-radius: 7px;
+  font-size: 0.83rem;
+}
+
+.btn-primary {
+  background: #159eae;
+  border-color: #159eae;
+}
+
+.btn-primary:hover {
+  background: #108b99;
+  border-color: #108b99;
+}
+
+.btn-light {
+  background: #f7f9fa;
+  border-color: #e7edef;
+}
+
+.btn-light.text-primary {
+  color: #168b99 !important;
+}
+
+.btn-outline-warning {
+  border-color: #ead9b5;
+  color: #9a7027;
+}
+
+.badge {
+  padding: 0.42rem 0.65rem;
+  font-size: 0.69rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.bg-success.bg-opacity-10 {
+  background: #edf7f2 !important;
+  color: #16866e !important;
+}
+
+.bg-warning.bg-opacity-10 {
+  background: #fbf4e8 !important;
+  color: #9a7027 !important;
+}
+
+.bg-light.rounded-2 {
+  background: #f7f9fa !important;
+  border: 1px solid #edf1f3;
+  border-radius: 7px !important;
+}
+
+.border-top {
+  border-color: #edf1f3 !important;
+}
+
+.position-relative.bg-white {
+  transition: background-color 0.15s ease;
+}
+
+.position-relative.bg-white:hover {
+  background: #fcfefe;
+}
+
+@media (max-width: 767.98px) {
+  .bg-light.min-vh-100 {
+    padding: 1rem !important;
+  }
+
+  .container-fluid {
+    padding: 0 !important;
+  }
+
+  h2 {
+    font-size: 1.4rem;
+  }
+
+  .bg-white.border.rounded-3.p-4 {
+    padding: 1.1rem !important;
+  }
+
+  .row.g-3 {
+    --bs-gutter-y: 0.8rem;
+  }
+}
+</style>

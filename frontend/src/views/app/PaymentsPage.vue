@@ -203,3 +203,170 @@ onMounted(fetchPayments)
   .badge { border: 1px solid #cbd5e1 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
+
+<style scoped>
+.bg-light.min-vh-100 {
+  background: #f6f8f9 !important;
+}
+
+.container-fluid {
+  max-width: 1250px !important;
+}
+
+h2 {
+  color: #1d3039;
+  font-size: 1.65rem;
+  letter-spacing: -0.045em;
+}
+
+.text-secondary {
+  color: #74838b !important;
+}
+
+.bg-white.border.rounded-3 {
+  border-color: #e5ebee !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+.shadow-sm {
+  box-shadow: none !important;
+}
+
+.btn {
+  border-radius: 7px;
+  font-size: 0.84rem;
+}
+
+.btn-primary {
+  background: #159eae;
+  border-color: #159eae;
+}
+
+.btn-primary:hover {
+  background: #108b99;
+  border-color: #108b99;
+}
+
+.btn-outline-dark {
+  border-color: #dce5e8;
+  color: #425761;
+}
+
+.btn-outline-success {
+  border-color: #cfe5dc;
+  color: #16866e;
+}
+
+input[type="date"] {
+  min-width: 135px;
+  color: #344952;
+  font-size: 0.83rem;
+  box-shadow: none !important;
+}
+
+.table {
+  color: #344952;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.table > :not(caption) > * > * {
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+  border-bottom-color: #edf1f3;
+}
+
+.table thead th {
+  background: #f7f9fa;
+  color: #71818a;
+  font-size: 0.69rem;
+  letter-spacing: 0.055em;
+}
+
+.table tbody tr:hover td {
+  background: #f8fbfc;
+}
+
+.table .text-dark {
+  color: #293f48 !important;
+}
+
+.table .text-primary {
+  color: #168b99 !important;
+}
+
+.table .text-success {
+  color: #16866e !important;
+}
+
+.badge {
+  padding: 0.42rem 0.65rem;
+  border-radius: 6px !important;
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.bg-success.bg-opacity-10 {
+  background: #edf7f2 !important;
+}
+
+.bg-primary.bg-opacity-10 {
+  background: #eaf6f8 !important;
+}
+
+.border-success {
+  border-color: #c9e7d9 !important;
+}
+
+.border-primary {
+  border-color: #c7e7eb !important;
+}
+
+@media (max-width: 767.98px) {
+  .bg-light.min-vh-100 {
+    padding: 1rem !important;
+  }
+
+  .container-fluid {
+    padding: 0 !important;
+  }
+
+  h2 {
+    font-size: 1.4rem;
+  }
+
+  .d-flex.flex-column.flex-md-row {
+    align-items: stretch !important;
+  }
+
+  .d-flex.gap-2.flex-wrap .btn {
+    flex: 1;
+  }
+
+  .bg-white.border.rounded-3.p-2 {
+    flex-wrap: wrap;
+  }
+
+  input[type="date"] {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bg-white.border.rounded-3.p-2 button {
+    width: 100%;
+  }
+
+  .row.g-3 {
+    --bs-gutter-y: 0.75rem;
+  }
+
+  .table {
+    font-size: 0.79rem;
+  }
+
+  .table > :not(caption) > * > * {
+    padding: 0.7rem;
+  }
+}
+</style>

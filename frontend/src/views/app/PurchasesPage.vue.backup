@@ -61,6 +61,16 @@
               
               <div class="row g-3 mb-4">
                 <div class="col-md-6">
+                  <label class="form-label fw-semibold small">Registered Supplier</label>
+                  <select class="form-select" v-model="form.supplier_id" @change="selectSupplier">
+                    <option value="">No registered supplier</option>
+                    <option v-for="supplier in suppliers" :key="supplier.id" :value="String(supplier.id)">
+                      {{ supplier.name }}
+                    </option>
+                  </select>
+                  <small class="text-secondary">Optional. You can still enter a supplier name below.</small>
+                </div>
+                <div class="col-md-6">
                   <label class="form-label fw-semibold small">Supplier Name</label>
                   <input type="text" class="form-control" v-model="form.supplier_name" placeholder="e.g., Fresh Farms Ltd" />
                 </div>
@@ -165,6 +175,7 @@ import { useAlert } from '../../composables/useAlert'
 const { showAlert } = useAlert()
 const purchases = ref<any[]>([])
 const products = ref<any[]>([])
+const suppliers = ref<any[]>([])
 const showModal = ref(false)
 const showViewModal = ref(false)
 const loading = ref(false)
@@ -172,6 +183,7 @@ const loading = ref(false)
 const selectedPurchase = ref<any>({})
 
 const form = reactive({
+  supplier_id: '',
   supplier_name: '',
   purchase_date: new Date().toISOString().split('T')[0],
   items: [] as any[]
@@ -187,19 +199,21 @@ const getProductName = (id: number) => products.value.find(p => p.id === id)?.na
 
 const fetchData = async () => {
   try {
-    const [pRes, mRes] = await Promise.all([
+    const [pRes, mRes, sRes] = await Promise.all([
       api.get('/purchases'),
-      api.get('/menu-items')
+      api.get('/menu-items'),
+      api.get('/suppliers')
     ])
     purchases.value = pRes.data
     products.value = mRes.data
+    suppliers.value = sRes.data
   } catch (err) { showAlert('Failed to load data', 'danger') }
 }
 
 onMounted(fetchData)
 
 const openModal = () => {
-  Object.assign(form, { supplier_name: '', purchase_date: new Date().toISOString().split('T')[0], items: [] })
+  Object.assign(form, { supplier_id: '', supplier_name: '', purchase_date: new Date().toISOString().split('T')[0], items: [] })
   selectedProductId.value = ''
   newQty.value = ''
   newCost.value = ''
@@ -207,6 +221,16 @@ const openModal = () => {
 }
 
 const closeModal = () => { showModal.value = false }
+
+const selectSupplier = () => {
+  const supplier = suppliers.value.find(
+    item => String(item.id) === String(form.supplier_id)
+  )
+
+  if (supplier) {
+    form.supplier_name = supplier.name
+  }
+}
 
 const viewPurchase = (purchase: any) => {
   selectedPurchase.value = purchase
