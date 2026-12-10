@@ -4,8 +4,8 @@
       <div class="row g-4 g-lg-5 mb-5">
         <div class="col-12 col-lg-4 text-center text-lg-start">
           <router-link to="/" class="text-decoration-none d-inline-flex align-items-center mb-3">
-            <div v-if="settings.logo_path" class="rounded-3 me-2 overflow-hidden" style="width:36px;height:36px;">
-              <img :src="`http://127.0.0.1:8000/storage/${settings.logo_path}`" class="w-100 h-100" style="object-fit: cover;" />
+            <div v-if="settings.logo_url" class="rounded-3 me-2 overflow-hidden" style="width:36px;height:36px;">
+              <img :src="settings.logo_url" class="w-100 h-100" style="object-fit: cover;" />
             </div>
             <span v-else class="d-inline-flex align-items-center justify-content-center rounded-3 me-2" style="width:36px;height:36px;background:#06b6d4;">
               <i class="ri-restaurant-2-line text-white"></i>
