@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Services\Accounting\JournalService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class JournalEntryController extends Controller
+{
+    public function index(Request $request)
+    {
+        $entries = DB::table('journal_entries')
+            ->leftJoin('users', 'users.id', '=', 'journal_entries.created_by')
+            ->select(
+                'journal_entries.*',
+                'users.name as created_by_name'
+            )
+            ->orderByDesc('journal_entries.entry_date')
+            ->orderByDesc('journal_entries.id')
+            ->paginate($request->integer('per_page', 20));
+
+        return response()->json($entries);
+    }
+
+    public function show(int $id)
+    {
+        $entry = DB::table('journal_entries')
+            ->where('id', $id)
+            ->first();
+
+        if (!$entry) {
+            return response()->json([
+                'message' => 'Journal entry not found.'
+            ], 404);
+        }
+
+        $entry->lines = DB::table('journal_entry_lines')
+            ->join(
+                'chart_of_accounts',
+                'chart_of_accounts.id',
+                '=',
+                'journal_entry_lines.account_id'
+            )
+            ->where('journal_entry_lines.journal_entry_id', $id)
+            ->select(
+                'journal_entry_lines.*',
+                'chart_of_accounts.code as account_code',
+                'chart_of_accounts.name as account_name',
+                'chart_of_accounts.type as account_type'
+            )
+            ->get();
+
+        return response()->json($entry);
+    }
+
+    public function store(Request $request, JournalService $journalService)
+    {
+        $validated = $request->validate([
+            'entry_date' => ['required', 'date'],
+            'description' => ['required', 'string', 'max:255'],
+            'source_type' => ['nullable', 'string', 'max:100'],
+            'source_id' => ['nullable', 'integer'],
+            'notes' => ['nullable', 'string'],
+            'lines' => ['required', 'array', 'min:2'],
+            'lines.*.account_id' => [
+                'required',
+                'integer',
+                'distinct',
+                'exists:chart_of_accounts,id'
+            ],
+            'lines.*.debit' => ['required', 'numeric', 'min:0'],
+            'lines.*.credit' => ['required', 'numeric', 'min:0'],
+            'lines.*.description' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $entry = $journalService->post(
+            $validated,
+            $request->user()->id
+        );
+
+        return response()->json([
+            'message' => 'Journal entry posted successfully.',
+            'data' => $entry
+        ], 201);
+    }
+}
