@@ -133,6 +133,12 @@
           </li>
 
           <li class="nav-item">
+            <router-link to="/pos/cash-book" class="nav-link" active-class="active">
+              <i class="ri-safe-2-line"></i><span>Cash In / Cash Out</span>
+            </router-link>
+          </li>
+
+          <li class="nav-item">
             <router-link to="/pos/cash-flow" class="nav-link" active-class="active">
               <i class="ri-exchange-funds-line"></i><span>Cash Flow</span>
             </router-link>
