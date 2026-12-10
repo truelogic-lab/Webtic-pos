@@ -22,7 +22,7 @@
               <button class="btn btn-sm btn-outline-secondary w-100 mb-2" @click="setYesterday">Yesterday</button>
             </div>
           </div>
-          <button class="btn btn-primary fw-medium d-flex align-items-center gap-2" @click="fetchStats">
+          <button class="btn btn-primary fw-medium d-flex align-items-center gap-2" @click="refreshDashboard">
             <i class="ri-refresh-line" :class="{ 'spin': loading }"></i> Refresh
           </button>
         </div>
@@ -31,6 +31,57 @@
       <div v-if="loading" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
 
       <div v-else>
+
+        <!-- CURRENT SHIFT -->
+        <section class="shift-section mb-4 pb-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-semibold mb-0">Current shift</h6>
+            <span v-if="currentRegister" class="shift-status">
+              <span class="shift-status-dot"></span> Open
+            </span>
+            <span v-else class="small text-secondary">No open shift</span>
+          </div>
+
+          <div v-if="currentRegister">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-3">
+              <div>
+                <div class="small text-secondary mb-1">Expected drawer cash</div>
+                <div class="shift-amount">
+                  KSh {{ Number(currentRegister.expected_cash || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+                </div>
+              </div>
+              <small class="text-secondary">
+                Opened {{ currentRegister.opened_at ? new Date(currentRegister.opened_at).toLocaleString('en-KE') : '—' }}
+              </small>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-4">
+                <div class="shift-stat">
+                  <span>Opening float</span>
+                  <strong>KSh {{ Number(currentRegister.opening_float || 0).toLocaleString('en-KE') }}</strong>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="shift-stat">
+                  <span>Cash sales</span>
+                  <strong>KSh {{ Number(currentRegister.cash_sales || 0).toLocaleString('en-KE') }}</strong>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="shift-stat">
+                  <span>Cash expenses</span>
+                  <strong>KSh {{ Number(currentRegister.cash_expenses || 0).toLocaleString('en-KE') }}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p v-else class="small text-secondary mb-0">
+            No cash register is currently open on this device.
+          </p>
+        </section>
+
         <!-- CLEAN KPI CARDS -->
         <div class="row g-3 mb-4">
           <div class="col-6 col-md-3">
@@ -216,6 +267,7 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, T
 const { showAlert } = useAlert()
 const loading = ref(true)
 const stats = ref<any>({})
+const currentRegister = ref<any>(null)
 
 const selectedDate = ref(new Date().toISOString().split('T')[0])
 const dateLabel = ref('Today')
@@ -253,6 +305,23 @@ const applyDateFilter = () => {
   dateLabel.value = selectedDate.value === today ? 'Today' : new Date(selectedDate.value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
   showDateDropdown.value = false
   fetchStats()
+}
+
+const fetchCurrentRegister = async () => {
+  try {
+    const res = await api.get('/register/current')
+    currentRegister.value = res.data
+  } catch (err) {
+    currentRegister.value = null
+    console.error('Failed to load current register:', err)
+  }
+}
+
+const refreshDashboard = async () => {
+  await Promise.all([
+    fetchStats(),
+    fetchCurrentRegister()
+  ])
 }
 
 const fetchStats = async () => {
@@ -366,7 +435,7 @@ const handleClickOutside = (e: MouseEvent) => {
 }
 
 onMounted(() => {
-  fetchStats()
+  refreshDashboard()
   document.addEventListener('click', handleClickOutside)
 })
 
@@ -376,6 +445,50 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.shift-section {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.shift-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shift-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.shift-amount {
+  color: #0891b2;
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.shift-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.shift-stat span {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.shift-stat strong {
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { 100% { transform: rotate(360deg); } }
 </style>
