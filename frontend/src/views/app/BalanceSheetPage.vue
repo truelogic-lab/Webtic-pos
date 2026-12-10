@@ -207,7 +207,7 @@ onMounted(fetchSheet)
 .balance-page {
   min-height: 100vh;
   padding: 30px;
-  background: #f3f5f6;
+  background: transparent;
   color: #222;
 }
 
@@ -232,10 +232,10 @@ onMounted(fetchSheet)
 .financial-statement {
   max-width: 850px;
   margin: 0 auto;
-  padding: 45px 55px;
-  background: #fff;
-  border: 1px solid #e0e4e6;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .025);
+  padding: 20px 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .statement-header {
@@ -364,8 +364,9 @@ onMounted(fetchSheet)
 
 .accounting-equation {
   margin-top: 28px;
-  padding: 16px 18px;
-  border: 1px solid #dce1e3;
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px solid #dce1e3;
 }
 
 .equation-title {
@@ -436,7 +437,7 @@ onMounted(fetchSheet)
   }
 
   .financial-statement {
-    padding: 25px 13px;
+    padding: 20px 0;
   }
 
   .balance-table {
