@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -18,7 +19,8 @@ class PurchaseController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'supplier_name' => 'nullable|string',
+            'supplier_id' => 'nullable|exists:suppliers,id',
+            'supplier_name' => 'nullable|string|max:255',
             'purchase_date' => 'required|date',
             'items' => 'required|array|min:1',
             'items.*.menu_item_id' => 'required|exists:menu_items,id',
@@ -27,11 +29,14 @@ class PurchaseController extends Controller
         ]);
 
         return DB::transaction(function () use ($validated) {
-            $total = collect($validated['items'])->sum(fn($i) => $i['quantity'] * $i['unit_cost']);
+            $total = collect($validated['items'])->sum(
+                fn ($item) => $item['quantity'] * $item['unit_cost']
+            );
 
             $purchase = Purchase::create([
                 'reference' => 'PUR-' . strtoupper(uniqid()),
-                'supplier_name' => $validated['supplier_name'],
+                'supplier_id' => $validated['supplier_id'] ?? null,
+                'supplier_name' => $validated['supplier_name'] ?? null,
                 'total_amount' => $total,
                 'purchase_date' => $validated['purchase_date'],
             ]);
@@ -44,13 +49,20 @@ class PurchaseController extends Controller
                     'unit_cost' => $item['unit_cost'],
                 ]);
 
-                // Update stock and buying price
-                $product = MenuItem::find($item['menu_item_id']);
+                $product = MenuItem::whereKey($item['menu_item_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
                 $product->increment('quantity', $item['quantity']);
-                $product->update(['buying_price' => $item['unit_cost']]); // Update cost to latest
+                $product->update([
+                    'buying_price' => $item['unit_cost'],
+                ]);
             }
 
-            return response()->json($purchase->load('items.menuItem'), 201);
+            return response()->json(
+                $purchase->load('items.menuItem'),
+                201
+            );
         });
     }
 }

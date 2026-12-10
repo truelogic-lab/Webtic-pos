@@ -169,8 +169,13 @@ const fetchRegister = async () => {
   try {
     const res = await api.get(`/register/current?t=${Date.now()}`)
     register.value = res.data && res.data.id ? res.data : null
-  } catch (err) { 
-    register.value = null 
+  } catch (err: any) {
+    console.error('Register fetch failed:', err)
+    register.value = null
+    showAlert(
+      err.response?.data?.message || err.message || 'Could not load current register.',
+      'danger'
+    )
   } finally {
     registerLoading.value = false
   }

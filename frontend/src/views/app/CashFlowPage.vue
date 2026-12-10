@@ -155,7 +155,7 @@ const cashFlowChartOptions = {
     legend: { position: 'top' as const }
   },
   scales: {
-    y: { beginAtZero: true, grid: { borderDash: [5, 5] } }
+    y: { beginAtZero: true }
   }
 }
 
