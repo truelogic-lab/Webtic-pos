@@ -53,10 +53,6 @@
               <h2>Current shift</h2>
             </div>
 
-            <span v-if="currentRegister" class="status-open">
-              <span></span> Register open
-            </span>
-            <span v-else class="status-closed">No open register</span>
           </div>
 
           <div v-if="currentRegister" class="shift-content">
