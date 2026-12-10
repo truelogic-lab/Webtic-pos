@@ -182,7 +182,7 @@
                       <input type="text" class="form-control" v-model="categorySearch" placeholder="Select Category" readonly />
                       <span class="input-group-text bg-white border-start-0"><i class="ri-arrow-down-s-line text-secondary"></i></span>
                     </div>
-                    <div v-if="showDropdown" class="position-absolute w-100 bg-white border rounded-3 shadow-lg mt-1 overflow-hidden" style="z-index: 1050; max-height: 200px; overflow-y: auto;">
+                    <div v-if="showDropdown" class="position-absolute w-100 bg-white border rounded-3 shadow-lg mt-1" style="z-index: 1050; max-height: 300px; overflow-y: auto;">
                       <div v-for="cat in categories" :key="cat.id" class="px-3 py-2 border-bottom text-dark small dropdown-hover" style="cursor: pointer;" @mousedown.prevent="selectCategory(cat)">
                         {{ cat.name }}
                       </div>
