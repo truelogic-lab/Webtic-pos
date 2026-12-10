@@ -5,8 +5,8 @@
   >
     <div class="sidebar-brand p-3 border-bottom d-flex align-items-center justify-content-between">
       <router-link to="/" class="text-decoration-none d-flex align-items-center min-w-0">
-        <div v-if="settings.logo_path" class="brand-logo me-2 overflow-hidden">
-          <img :src="`http://127.0.0.1:8000/storage/${settings.logo_path}`" class="w-100 h-100" style="object-fit:cover" />
+        <div v-if="settings.logo_url" class="brand-logo me-2 overflow-hidden">
+          <img :src="settings.logo_url" class="w-100 h-100" style="object-fit:cover" />
         </div>
         <span v-else class="brand-logo brand-icon me-2">
           <i class="ri-restaurant-2-line text-white"></i>

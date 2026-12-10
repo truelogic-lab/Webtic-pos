@@ -5,8 +5,8 @@
     <nav class="navbar navbar-expand-lg fixed-top py-3" :class="isOpen ? 'bg-primary shadow-sm' : (scrolled ? 'bg-white shadow-sm' : 'bg-transparent')" style="transition: background .3s ease; z-index: 1040;">
       <div class="container position-relative">
         <router-link class="navbar-brand fw-bold fs-5 d-flex align-items-center" to="/" @click="closeMenu">
-          <div v-if="settings.logo_path" class="rounded-3 me-2 overflow-hidden" style="width:38px;height:38px;">
-            <img :src="`http://127.0.0.1:8000/storage/${settings.logo_path}`" class="w-100 h-100" style="object-fit: cover;" />
+          <div v-if="settings.logo_url" class="rounded-3 me-2 overflow-hidden" style="width:38px;height:38px;">
+            <img :src="settings.logo_url" class="w-100 h-100" style="object-fit: cover;" />
           </div>
           <span v-else class="d-inline-flex align-items-center justify-content-center rounded-3 me-2" style="width:38px;height:38px;background:#06b6d4;">
             <i class="ri-restaurant-2-line text-white"></i>

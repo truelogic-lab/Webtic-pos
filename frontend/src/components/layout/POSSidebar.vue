@@ -7,12 +7,12 @@
     <div class="p-4 border-bottom d-flex align-items-center justify-content-between">
       <router-link to="/" class="text-decoration-none d-flex align-items-center">
         <div
-          v-if="settings.logo_path"
+          v-if="settings.logo_url"
           class="rounded-3 me-2 overflow-hidden"
           style="width:32px;height:32px;"
         >
           <img
-            :src="`http://127.0.0.1:8000/storage/${settings.logo_path}`"
+            :src="settings.logo_url"
             class="w-100 h-100"
             style="object-fit:cover;"
           />
