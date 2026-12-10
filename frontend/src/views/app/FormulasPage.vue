@@ -1,109 +1,96 @@
 <template>
-  <div class="bg-light min-vh-100 p-4 p-md-5">
-    <div class="container-fluid" style="max-width: 1100px;">
-      
-      <div class="mb-5">
-        <h2 class="fw-bold mb-1">Formulas & Guides</h2>
-        <p class="text-secondary mb-0">Understand your business numbers and run quick calculations.</p>
+  <div class="formulas-page">
+    <div class="container-fluid formulas-container">
+
+      <div class="page-heading">
+        <h2>Costing Formulas</h2>
+        <p>Understand your business numbers and run quick calculations.</p>
       </div>
 
-      <div class="row g-4 mb-5">
-        
-        <!-- Calculator Card -->
+      <div class="row g-5">
         <div class="col-12 col-lg-7">
-          <div class="card border-0 shadow-sm p-4 h-100" style="border-radius: 0.75rem; border-left: 4px solid #06b6d4 !important;">
-            <h5 class="fw-bold mb-4">Profit Calculator</h5>
-            
+          <section class="calculator-section">
+            <h5 class="section-title">Profit Calculator</h5>
+
             <div class="row g-3 mb-4">
               <div class="col-6 col-md-3">
-                <label class="form-label fw-semibold small">Buying Price</label>
+                <label class="form-label">Buying Price</label>
                 <input type="number" class="form-control" v-model.number="calc.buyingPrice" min="0" />
               </div>
               <div class="col-6 col-md-3">
-                <label class="form-label fw-semibold small">Selling Price</label>
+                <label class="form-label">Selling Price</label>
                 <input type="number" class="form-control" v-model.number="calc.sellingPrice" min="0" />
               </div>
               <div class="col-6 col-md-3">
-                <label class="form-label fw-semibold small">Qty Sold</label>
+                <label class="form-label">Qty Sold</label>
                 <input type="number" class="form-control" v-model.number="calc.quantity" min="0" />
               </div>
               <div class="col-6 col-md-3">
-                <label class="form-label fw-semibold small">Expenses</label>
+                <label class="form-label">Expenses</label>
                 <input type="number" class="form-control" v-model.number="calc.expenses" min="0" />
               </div>
             </div>
 
-            <div class="row g-3 mb-4">
-              <div class="col-6">
-                <div class="bg-light p-3 rounded-3">
-                  <p class="text-secondary small fw-semibold text-uppercase mb-1">Total Sales</p>
-                  <h5 class="fw-bold mb-0">KSh {{ calcTotalSales.toLocaleString() }}</h5>
-                </div>
+            <div class="results-list">
+              <div class="result-row">
+                <span>Total Sales</span>
+                <strong>KSh {{ calcTotalSales.toLocaleString() }}</strong>
               </div>
-              <div class="col-6">
-                <div class="bg-danger bg-opacity-10 p-3 rounded-3">
-                  <p class="text-danger small fw-semibold text-uppercase mb-1">COGS</p>
-                  <h5 class="fw-bold text-danger mb-0">KSh {{ calcCogs.toLocaleString() }}</h5>
-                </div>
+              <div class="result-row">
+                <span>Cost of Goods Sold</span>
+                <strong>KSh {{ calcCogs.toLocaleString() }}</strong>
               </div>
-              <div class="col-6">
-                <div class="bg-success bg-opacity-10 p-3 rounded-3">
-                  <p class="text-success small fw-semibold text-uppercase mb-1">Gross Profit</p>
-                  <h5 class="fw-bold text-success mb-0">KSh {{ calcGrossProfit.toLocaleString() }}</h5>
-                </div>
+              <div class="result-row">
+                <span>Gross Profit</span>
+                <strong>KSh {{ calcGrossProfit.toLocaleString() }}</strong>
               </div>
-              <div class="col-6">
-                <div class="bg-primary bg-opacity-10 p-3 rounded-3">
-                  <p class="text-primary small fw-semibold text-uppercase mb-1">Net Profit</p>
-                  <h5 class="fw-bold text-primary mb-0">KSh {{ calcNetProfit.toLocaleString() }}</h5>
-                </div>
+              <div class="result-row">
+                <span>Net Profit</span>
+                <strong>KSh {{ calcNetProfit.toLocaleString() }}</strong>
               </div>
             </div>
 
-            <div class="d-flex gap-2">
-              <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2 fw-semibold">
-                Gross Margin: {{ calcGrossMargin }}%
-              </span>
-              <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 fw-semibold">
-                Net Margin: {{ calcNetMargin }}%
-              </span>
+            <div class="margins">
+              <p>Gross Margin: <strong>{{ calcGrossMargin }}%</strong></p>
+              <p>Net Margin: <strong>{{ calcNetMargin }}%</strong></p>
             </div>
-          </div>
+          </section>
         </div>
 
-        <!-- Formulas List -->
         <div class="col-12 col-lg-5">
-          <div class="card border-0 shadow-sm p-4 h-100" style="border-radius: 0.75rem; border-left: 4px solid #06b6d4 !important;">
-            <h5 class="fw-bold mb-4">The Formulas</h5>
-            
-            <div class="d-flex flex-column gap-4">
-              <div>
-                <h6 class="fw-bold mb-1">1. Cost of Goods Sold (COGS)</h6>
-                <p class="text-secondary small mb-1">The total cost of the ingredients/products you sold.</p>
-                <code class="d-block bg-light p-2 rounded small">COGS = Buying Price × Quantity Sold</code>
-              </div>
-              <div>
-                <h6 class="fw-bold mb-1">2. Gross Profit</h6>
-                <p class="text-secondary small mb-1">What's left after paying for the goods.</p>
-                <code class="d-block bg-light p-2 rounded small">Gross Profit = Total Sales - COGS</code>
-              </div>
-              <div>
-                <h6 class="fw-bold mb-1">3. Gross Margin</h6>
-                <p class="text-secondary small mb-1">Profitability before overhead costs.</p>
-                <code class="d-block bg-light p-2 rounded small">Gross Margin = (Gross Profit / Total Sales) × 100</code>
-              </div>
-              <div>
-                <h6 class="fw-bold mb-1">4. Net Profit</h6>
-                <p class="text-secondary small mb-1">The true profit after all expenses.</p>
-                <code class="d-block bg-light p-2 rounded small">Net Profit = Gross Profit - Operating Expenses</code>
-              </div>
-              <div>
-                <h6 class="fw-bold mb-1">5. Net Margin</h6>
-                <p class="text-secondary small mb-1">Overall profitability of the business.</p>
-                <code class="d-block bg-light p-2 rounded small">Net Margin = (Net Profit / Total Sales) × 100</code>
-              </div>
+          <section class="formulas-section">
+            <h5 class="section-title">The Formulas</h5>
+
+            <div class="formula-item">
+              <h6>1. Cost of Goods Sold (COGS)</h6>
+              <p>The total cost of the ingredients/products you sold.</p>
+              <code>COGS = Buying Price × Quantity Sold</code>
             </div>
-          </div>
+
+            <div class="formula-item">
+              <h6>2. Gross Profit</h6>
+              <p>What's left after paying for the goods.</p>
+              <code>Gross Profit = Total Sales - COGS</code>
+            </div>
+
+            <div class="formula-item">
+              <h6>3. Gross Margin</h6>
+              <p>Profitability before overhead costs.</p>
+              <code>Gross Margin = (Gross Profit / Total Sales) × 100</code>
+            </div>
+
+            <div class="formula-item">
+              <h6>4. Net Profit</h6>
+              <p>The true profit after all expenses.</p>
+              <code>Net Profit = Gross Profit - Operating Expenses</code>
+            </div>
+
+            <div class="formula-item">
+              <h6>5. Net Margin</h6>
+              <p>Overall profitability of the business.</p>
+              <code>Net Margin = (Net Profit / Total Sales) × 100</code>
+            </div>
+          </section>
         </div>
       </div>
 
@@ -136,3 +123,139 @@ const calcNetMargin = computed(() => {
   return ((calcNetProfit.value / calcTotalSales.value) * 100).toFixed(2)
 })
 </script>
+
+<style scoped>
+.formulas-page {
+  min-height: 100vh;
+  padding: 30px;
+  background: transparent;
+  color: var(--bs-body-color);
+}
+
+.formulas-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.page-heading {
+  margin-bottom: 38px;
+}
+
+.page-heading h2 {
+  font-size: 23px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.page-heading p,
+.formula-item p {
+  color: var(--bs-secondary-color);
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+.section-title {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.calculator-section,
+.formulas-section {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.form-control {
+  background: transparent;
+  border-radius: 5px;
+  min-height: 42px;
+}
+
+.form-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.results-list {
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--bs-border-color);
+  font-size: 13px;
+}
+
+.result-row span {
+  color: var(--bs-secondary-color);
+}
+
+.result-row strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.margins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 25px;
+  margin-top: 20px;
+}
+
+.margins p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bs-secondary-color);
+}
+
+.margins strong {
+  color: var(--bs-body-color);
+}
+
+.formula-item {
+  padding: 17px 0;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.formula-item:first-of-type {
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.formula-item h6 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.formula-item code {
+  display: block;
+  margin-top: 10px;
+  padding: 8px 0;
+  color: var(--bs-primary);
+  background: transparent;
+  font-size: 12px;
+  white-space: normal;
+}
+
+@media (max-width: 767px) {
+  .formulas-page {
+    padding: 20px 12px;
+  }
+
+  .page-heading {
+    margin-bottom: 28px;
+  }
+
+  .margins {
+    gap: 12px 22px;
+  }
+}
+</style>
