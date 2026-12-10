@@ -253,7 +253,6 @@ const barcodeCanvas = ref<HTMLCanvasElement | null>(null)
 const showScanner = ref(false)
 const scannerError = ref('')
 let barcodeScanner: Html5Qrcode | null = null
-let scannerStarting = false
 
 
 // Custom dropdown state
@@ -371,7 +370,6 @@ const openScanner = async () => {
 
   try {
     barcodeScanner = new Html5Qrcode('barcode-reader')
-    scannerStarting = true
 
     await barcodeScanner.start(
       { facingMode: 'environment' },
@@ -394,7 +392,6 @@ const openScanner = async () => {
       barcodeScanner = null
     }
   } finally {
-    scannerStarting = false
   }
 }
 
