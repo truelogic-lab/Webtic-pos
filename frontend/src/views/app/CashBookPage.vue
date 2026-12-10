@@ -19,8 +19,8 @@
         <section class="entry-section">
           <div class="section-heading">
             <div>
-              <h5>New cashbook entry</h5>
-              <p>Enter the transaction details and attach its supporting bill.</p>
+              <h5>{{ editingEntryId ? 'Edit cashbook entry' : 'New cashbook entry' }}</h5>
+              <p>{{ editingEntryId ? 'Update the transaction details and save your changes.' : 'Enter the transaction details and attach its supporting bill.' }}</p>
             </div>
           </div>
 
@@ -87,6 +87,12 @@
                   {{ receipt.name }}
                   <button type="button" @click="clearReceipt">Remove</button>
                 </span>
+                <span v-if="editingReceiptPath && !receipt" class="selected-file">
+                  <i class="ri-attachment-line"></i>
+                  Existing receipt attached.
+                  <button type="button" @click="downloadEditingReceipt">Download current receipt</button>
+                </span>
+                <small v-if="editingEntryId">Leave the upload empty to keep the existing receipt.</small>
               </div>
             </div>
 
@@ -191,7 +197,15 @@
               >
                 <i v-if="saving" class="spinner-border spinner-border-sm"></i>
                 <i v-else class="ri-save-line"></i>
-                {{ saving ? 'Saving...' : 'Save transaction' }}
+                {{ saving ? 'Saving...' : editingEntryId ? 'Save changes' : 'Save transaction' }}
+              </button>
+              <button
+                v-if="editingEntryId"
+                type="button"
+                class="refresh-button"
+                @click="cancelEdit"
+              >
+                Cancel editing
               </button>
             </div>
           </form>
@@ -218,6 +232,7 @@
                   <th>Items</th>
                   <th>Bill</th>
                   <th class="text-end">Amount</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -233,15 +248,14 @@
                   </td>
                   <td>{{ entry.items?.length || 0 }}</td>
                   <td>
-                    <a
+                    <button
                       v-if="entry.receipt_path"
-                      :href="receiptUrl(entry.receipt_path)"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      type="button"
                       class="bill-link"
+                      @click="downloadReceipt(entry)"
                     >
-                      <i class="ri-image-line"></i> View
-                    </a>
+                      <i class="ri-download-line"></i> Download
+                    </button>
                     <span v-else class="no-bill">—</span>
                   </td>
                   <td
@@ -251,10 +265,19 @@
                     {{ entry.type === 'in' ? '+' : '-' }}
                     KSh {{ money(entry.amount) }}
                   </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="edit-button"
+                      @click="startEdit(entry)"
+                    >
+                      <i class="ri-edit-line"></i> Edit
+                    </button>
+                  </td>
                 </tr>
 
                 <tr v-if="entries.length === 0">
-                  <td colspan="6" class="empty-state">
+                  <td colspan="7" class="empty-state">
                     No cashbook transactions recorded yet.
                   </td>
                 </tr>
@@ -300,6 +323,8 @@ const saving = ref(false)
 const entries = ref<any[]>([])
 const receipt = ref<File | null>(null)
 const receiptInput = ref<HTMLInputElement | null>(null)
+const editingEntryId = ref<number | null>(null)
+const editingReceiptPath = ref<string | null>(null)
 
 const today = () => {
   const date = new Date()
@@ -392,11 +417,57 @@ const clearReceipt = () => {
   if (receiptInput.value) receiptInput.value.value = ''
 }
 
-const receiptUrl = (path: string) => {
-  if (/^https?:\/\//i.test(path)) return path
+const downloadReceipt = async (entry: any) => {
+  if (!entry.receipt_path) return
 
-  const base = String(api.defaults.baseURL || '').replace(/\/api\/?$/, '')
-  return `${base}/storage/${path.replace(/^\/+/, '')}`
+  try {
+    const response = await api.get(`/cash-book/${entry.id}/receipt`, {
+      responseType: 'blob'
+    })
+
+    const blobUrl = URL.createObjectURL(response.data)
+    const link = document.createElement('a')
+    link.href = blobUrl
+    link.download = entry.receipt_path.split('/').pop() || `cashbook-receipt-${entry.id}`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(blobUrl)
+  } catch {
+    showAlert('Failed to download the receipt.', 'danger')
+  }
+}
+
+const downloadEditingReceipt = async () => {
+  const entry = entries.value.find(item => item.id === editingEntryId.value)
+  if (entry) await downloadReceipt(entry)
+}
+
+const startEdit = (entry: any) => {
+  editingEntryId.value = entry.id
+  editingReceiptPath.value = entry.receipt_path || null
+
+  form.type = entry.type
+  form.amount = Number(entry.amount)
+  form.note = entry.note || ''
+  form.entry_date = String(entry.entry_date).slice(0, 10)
+
+  items.value = (entry.items || []).map((item: any) => ({
+    item_name: item.item_name,
+    quantity: Number(item.quantity),
+    unit: item.unit,
+    rate: Number(item.rate)
+  }))
+
+  if (!items.value.length) items.value = [newItem()]
+
+  clearReceipt()
+
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const cancelEdit = () => {
+  resetForm()
 }
 
 const fetchData = async () => {
@@ -423,6 +494,8 @@ const resetForm = () => {
   form.note = ''
   form.entry_date = today()
   items.value = [newItem()]
+  editingEntryId.value = null
+  editingReceiptPath.value = null
   clearReceipt()
 }
 
@@ -462,11 +535,18 @@ const saveEntry = async () => {
   })
 
   try {
-    await api.post('/cash-book', payload, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
-
-    showAlert('Cashbook transaction saved successfully.', 'success')
+    if (editingEntryId.value) {
+      payload.append('_method', 'PUT')
+      await api.post(`/cash-book/${editingEntryId.value}`, payload, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+      showAlert('Cashbook transaction updated successfully.', 'success')
+    } else {
+      await api.post('/cash-book', payload, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+      showAlert('Cashbook transaction saved successfully.', 'success')
+    }
     resetForm()
     await fetchData()
   } catch (error: any) {
@@ -807,10 +887,22 @@ onMounted(fetchData)
   color: #c34444;
 }
 
-.bill-link {
+.bill-link,
+.edit-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
   color: #118b99;
   text-decoration: none;
+  font-size: 12px;
   font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.edit-button:hover,
+.bill-link:hover {
+  color: #08717d;
 }
 
 .no-bill {
@@ -927,3 +1019,4 @@ onMounted(fetchData)
   }
 }
 </style>
+
