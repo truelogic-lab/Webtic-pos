@@ -22,7 +22,7 @@
             <!-- Logo Upload -->
             <div class="col-12 text-center mb-2">
               <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center border mb-2 overflow-hidden" style="width: 100px; height: 100px;">
-                <img v-if="settings.logo_path" :src="settings.logo_path.startsWith('blob:') ? settings.logo_path : `http://127.0.0.1:8000/storage/${settings.logo_path}`" class="w-100 h-100" style="object-fit: cover;" />
+                <img v-if="settings.logo_path || settings.logo_url" :src="settings.logo_path?.startsWith('blob:') ? settings.logo_path : settings.logo_url" class="w-100 h-100" style="object-fit: cover;" />
                 <i v-else class="ri-image-add-line fs-1 text-secondary"></i>
               </div>
               <div>

@@ -23,7 +23,7 @@
             <div class="d-flex align-items-center justify-content-between">
               <div class="d-flex align-items-center gap-3">
                 <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center overflow-hidden" style="width: 56px; height: 56px;">
-                  <img v-if="item.image_path" :src="`http://127.0.0.1:8000/storage/${item.image_path}`" class="w-100 h-100" style="object-fit: cover;" />
+                  <img v-if="item.image_path" :src="item.image_url" class="w-100 h-100" style="object-fit: cover;" />
                   <i v-else :class="item.icon || 'ri-restaurant-line'" class="fs-4"></i>
                 </div>
                 <div>
@@ -325,7 +325,7 @@ const openEditModal = (item: any) => {
   Object.assign(form, item)
   categorySearch.value = item.category?.name || ''
   imageFile.value = null
-  previewImage.value = item.image_path ? `http://127.0.0.1:8000/storage/${item.image_path}` : null
+  previewImage.value = item.image_url || null
   showModal.value = true
 }
 

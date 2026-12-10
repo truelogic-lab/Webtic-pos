@@ -4,6 +4,7 @@ import api from '../services/api'
 const state = reactive({
   company_name: 'Webtic POS',
   logo_path: null as string | null,
+  logo_url: null as string | null,
   phone: '+254 700 000 000',
   address: 'Nairobi, Kenya',
   receipt_footer: 'Thank you for dining with us!',

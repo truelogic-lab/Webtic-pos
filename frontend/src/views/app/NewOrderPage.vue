@@ -66,7 +66,7 @@
             <div class="product-image">
               <img
                 v-if="product.image_path"
-                :src="`http://127.0.0.1:8000/storage/${product.image_path}`"
+                :src="product.image_url"
                 :alt="product.name"
               />
               <i v-else :class="product.icon || 'ri-shopping-bag-3-line'"></i>
@@ -122,7 +122,7 @@
             <div class="cart-item-image">
               <img
                 v-if="item.image_path"
-                :src="`http://127.0.0.1:8000/storage/${item.image_path}`"
+                :src="item.image_url"
                 :alt="item.name"
               />
               <i v-else :class="item.icon || 'ri-shopping-bag-3-line'"></i>

@@ -10,8 +10,8 @@
         <div class="brand-content">
           <div class="brand-logo">
             <img
-              v-if="settings.logo_path"
-              :src="`http://127.0.0.1:8000/storage/${settings.logo_path}`"
+              v-if="settings.logo_url"
+              :src="settings.logo_url"
               alt="Company logo"
             />
             <i v-else class="ri-store-2-line"></i>
@@ -51,8 +51,8 @@
           <div class="mobile-brand">
             <div class="mobile-logo">
               <img
-                v-if="settings.logo_path"
-                :src="`http://127.0.0.1:8000/storage/${settings.logo_path}`"
+                v-if="settings.logo_url"
+                :src="settings.logo_url"
                 alt="Company logo"
               />
               <i v-else class="ri-store-2-line"></i>
