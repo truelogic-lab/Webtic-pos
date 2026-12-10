@@ -31,7 +31,7 @@ class CashBookController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    private function validateEntry(Request $request): array
     {
         $validated = $request->validate([
             'type' => 'required|in:in,out',
@@ -63,6 +63,30 @@ class CashBookController extends Controller
             ]);
         }
 
+        $validated['calculated_total'] = $calculatedTotal;
+
+        return $validated;
+    }
+
+    private function saveItems(CashBookEntry $entry, array $items): void
+    {
+        foreach ($items as $item) {
+            $quantity = (float) $item['quantity'];
+            $rate = (float) $item['rate'];
+
+            $entry->items()->create([
+                'item_name' => $item['item_name'],
+                'quantity' => $quantity,
+                'unit' => $item['unit'],
+                'rate' => $rate,
+                'line_total' => round($quantity * $rate, 2),
+            ]);
+        }
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $this->validateEntry($request);
         $receiptPath = null;
 
         if ($request->hasFile('receipt')) {
@@ -74,30 +98,18 @@ class CashBookController extends Controller
             $entry = DB::transaction(function () use (
                 $validated,
                 $request,
-                $calculatedTotal,
                 $receiptPath
             ) {
                 $entry = CashBookEntry::create([
                     'user_id' => $request->user()->id,
                     'type' => $validated['type'],
-                    'amount' => $calculatedTotal,
+                    'amount' => $validated['calculated_total'],
                     'note' => $validated['note'] ?? null,
                     'receipt_path' => $receiptPath,
                     'entry_date' => $validated['entry_date'],
                 ]);
 
-                foreach ($validated['items'] as $item) {
-                    $quantity = (float) $item['quantity'];
-                    $rate = (float) $item['rate'];
-
-                    $entry->items()->create([
-                        'item_name' => $item['item_name'],
-                        'quantity' => $quantity,
-                        'unit' => $item['unit'],
-                        'rate' => $rate,
-                        'line_total' => round($quantity * $rate, 2),
-                    ]);
-                }
+                $this->saveItems($entry, $validated['items']);
 
                 return $entry->load(['items', 'user:id,name']);
             });
@@ -113,5 +125,68 @@ class CashBookController extends Controller
 
             throw $e;
         }
+    }
+
+    public function update(Request $request, CashBookEntry $entry)
+    {
+        $validated = $this->validateEntry($request);
+        $oldReceiptPath = $entry->receipt_path;
+        $newReceiptPath = null;
+
+        if ($request->hasFile('receipt')) {
+            $newReceiptPath = $request->file('receipt')
+                ->store('cashbook-receipts', 'public');
+        }
+
+        try {
+            $updatedEntry = DB::transaction(function () use (
+                $entry,
+                $validated,
+                $newReceiptPath
+            ) {
+                $entry->update([
+                    'type' => $validated['type'],
+                    'amount' => $validated['calculated_total'],
+                    'note' => $validated['note'] ?? null,
+                    'entry_date' => $validated['entry_date'],
+                    'receipt_path' => $newReceiptPath ?: $entry->receipt_path,
+                ]);
+
+                $entry->items()->delete();
+                $this->saveItems($entry, $validated['items']);
+
+                return $entry->fresh()->load(['items', 'user:id,name']);
+            });
+
+            if ($newReceiptPath && $oldReceiptPath) {
+                Storage::disk('public')->delete($oldReceiptPath);
+            }
+
+            return response()->json([
+                'message' => 'Cashbook entry updated successfully.',
+                'entry' => $updatedEntry,
+            ]);
+        } catch (\Throwable $e) {
+            if ($newReceiptPath) {
+                Storage::disk('public')->delete($newReceiptPath);
+            }
+
+            throw $e;
+        }
+    }
+
+    public function downloadReceipt(CashBookEntry $entry)
+    {
+        if (!$entry->receipt_path ||
+            !Storage::disk('public')->exists($entry->receipt_path)) {
+            return response()->json([
+                'message' => 'Receipt file not found.',
+            ], 404);
+        }
+
+        return Storage::disk('public')->download(
+            $entry->receipt_path,
+            basename($entry->receipt_path)
+        );
     }
 }

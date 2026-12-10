@@ -94,6 +94,8 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     // Cashbook
     Route::get('/cash-book', [CashBookController::class, 'index']);
     Route::post('/cash-book', [CashBookController::class, 'store']);
+    Route::put('/cash-book/{entry}', [CashBookController::class, 'update']);
+    Route::get('/cash-book/{entry}/receipt', [CashBookController::class, 'downloadReceipt']);
     Route::get('/reports/daily', [DailyReportController::class, 'show']);
     Route::get('/payments', [PaymentController::class, 'index']);
     Route::get('/balance-sheet', [BalanceSheetController::class, 'index']);
