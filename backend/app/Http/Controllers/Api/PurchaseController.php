@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\MenuItem;
+use App\Services\Accounting\JournalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PurchaseController extends Controller
 {
@@ -16,7 +18,7 @@ class PurchaseController extends Controller
         return Purchase::with('items.menuItem')->latest()->get();
     }
 
-    public function store(Request $request)
+    public function store(Request $request, JournalService $journalService)
     {
         $validated = $request->validate([
             'supplier_id' => 'nullable|exists:suppliers,id',
@@ -28,10 +30,32 @@ class PurchaseController extends Controller
             'items.*.unit_cost' => 'required|numeric|min:0',
         ]);
 
-        return DB::transaction(function () use ($validated) {
-            $total = collect($validated['items'])->sum(
+        return DB::transaction(function () use ($validated, $journalService) {
+            $inventoryAccount = DB::table('chart_of_accounts')
+                ->where('code', '1150')
+                ->where('is_active', true)
+                ->first();
+
+            $payablesAccount = DB::table('chart_of_accounts')
+                ->where('code', '2110')
+                ->where('is_active', true)
+                ->first();
+
+            if (!$inventoryAccount || !$payablesAccount) {
+                throw ValidationException::withMessages([
+                    'accounting' => 'Inventory (1150) or Accounts Payable (2110) account is missing or inactive.',
+                ]);
+            }
+
+            $total = round(collect($validated['items'])->sum(
                 fn ($item) => $item['quantity'] * $item['unit_cost']
-            );
+            ), 2);
+
+            if ($total <= 0) {
+                throw ValidationException::withMessages([
+                    'items' => 'Purchase total must be greater than zero.',
+                ]);
+            }
 
             $purchase = Purchase::create([
                 'reference' => 'PUR-' . strtoupper(uniqid()),
@@ -54,10 +78,38 @@ class PurchaseController extends Controller
                     ->firstOrFail();
 
                 $product->increment('quantity', $item['quantity']);
+
                 $product->update([
                     'buying_price' => $item['unit_cost'],
                 ]);
             }
+
+            if (!empty($validated['supplier_id'])) {
+                DB::table('suppliers')
+                    ->where('id', $validated['supplier_id'])
+                    ->increment('balance', $total);
+            }
+
+            $journalService->post([
+                'entry_date' => $validated['purchase_date'],
+                'description' => 'Supplier purchase ' . $purchase->reference,
+                'source_type' => 'purchase',
+                'source_id' => $purchase->id,
+                'lines' => [
+                    [
+                        'account_id' => $inventoryAccount->id,
+                        'debit' => $total,
+                        'credit' => 0,
+                        'description' => 'Inventory purchased',
+                    ],
+                    [
+                        'account_id' => $payablesAccount->id,
+                        'debit' => 0,
+                        'credit' => $total,
+                        'description' => 'Supplier payable',
+                    ],
+                ],
+            ], auth()->id());
 
             return response()->json(
                 $purchase->load('items.menuItem'),
