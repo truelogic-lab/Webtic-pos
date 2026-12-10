@@ -133,6 +133,26 @@
         </div>
       </div>
 
+      <!-- Barcode Scanner Modal -->
+      <div v-if="showScanner" class="modal fade show d-block" style="background: rgba(15,23,42,0.7); z-index: 1080;" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content border-0 rounded-0">
+            <div class="modal-header">
+              <h5 class="modal-title fw-bold">Scan Product Barcode</h5>
+              <button type="button" class="btn-close" @click="closeScanner"></button>
+            </div>
+            <div class="modal-body">
+              <p class="text-secondary small">Point your phone camera at the product barcode.</p>
+              <div id="barcode-reader" style="width: 100%;"></div>
+              <p v-if="scannerError" class="text-danger small mt-3">{{ scannerError }}</p>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" @click="closeScanner">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Add/Edit Item Modal -->
       <div v-if="showModal" class="modal fade show d-block" style="background: rgba(15,23,42,0.5);" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -173,7 +193,12 @@
                   <div class="col-md-4"><label class="form-label fw-semibold small">Selling Price</label><input type="number" class="form-control" v-model="form.price" required /></div>
                   <div class="col-md-4">
                     <label class="form-label fw-semibold small">Barcode / SKU <span class="text-muted">(Leave blank to auto-generate)</span></label>
-                    <input type="text" class="form-control" v-model="form.barcode" placeholder="Auto-generated if empty" />
+                    <div class="input-group">
+                      <input type="text" class="form-control" v-model="form.barcode" placeholder="Scan or enter barcode" />
+                      <button type="button" class="btn btn-outline-primary" @click="openScanner">
+                        <i class="ri-camera-line"></i> Scan
+                      </button>
+                    </div>
                   </div>
                   <div class="col-md-4"><label class="form-label fw-semibold small">Quantity</label><input type="number" class="form-control" v-model="form.quantity" /></div>
                   
@@ -205,6 +230,7 @@ import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
 import bwipjs from 'bwip-js'
+import { Html5Qrcode } from 'html5-qrcode'
 
 const { showAlert } = useAlert()
 const items = ref<any[]>([])
@@ -223,6 +249,12 @@ const selectedCategory = ref<any>(null)
 const showBarcodeModal = ref(false)
 const barcodeItem = ref<any>({})
 const barcodeCanvas = ref<HTMLCanvasElement | null>(null)
+
+const showScanner = ref(false)
+const scannerError = ref('')
+let barcodeScanner: Html5Qrcode | null = null
+let scannerStarting = false
+
 
 // Custom dropdown state
 const showDropdown = ref(false)
@@ -332,6 +364,58 @@ const deleteItem = async (id: number) => {
   } catch (err) { showAlert('Failed to delete', 'danger') }
 }
 
+// Camera barcode scanning
+const openScanner = async () => {
+  scannerError.value = ''
+  showScanner.value = true
+  await nextTick()
+
+  try {
+    barcodeScanner = new Html5Qrcode('barcode-reader')
+    scannerStarting = true
+
+    await barcodeScanner.start(
+      { facingMode: 'environment' },
+      {
+        fps: 10,
+        qrbox: { width: 280, height: 140 },
+        aspectRatio: 1.5
+      },
+      async (decodedText) => {
+        form.barcode = decodedText.trim()
+        showAlert('Barcode scanned. Save the product to keep it.', 'success')
+        await closeScanner()
+      },
+      () => {}
+    )
+  } catch (error: any) {
+    scannerError.value = error?.message || 'Unable to start the camera. Allow camera access and try again.'
+    if (barcodeScanner) {
+      try { await barcodeScanner.clear() } catch {}
+      barcodeScanner = null
+    }
+  } finally {
+    scannerStarting = false
+  }
+}
+
+const closeScanner = async () => {
+  showScanner.value = false
+
+  if (barcodeScanner) {
+    try {
+      if (barcodeScanner.isScanning) {
+        await barcodeScanner.stop()
+      }
+      await barcodeScanner.clear()
+    } catch (error) {
+      console.warn('Scanner cleanup:', error)
+    } finally {
+      barcodeScanner = null
+    }
+  }
+}
+
 // Barcode generation and printing
 const printBarcode = async (item: any) => {
   barcodeItem.value = item
@@ -376,7 +460,7 @@ const handleClickOutside = (e: MouseEvent) => {
 }
 
 onMounted(() => document.addEventListener('click', handleClickOutside))
-onUnmounted(() => document.removeEventListener('click', handleClickOutside))
+onUnmounted(() => { document.removeEventListener('click', handleClickOutside); void closeScanner() })
 </script>
 
 <style scoped>
