@@ -1,5 +1,8 @@
 <template>
-  <aside class="app-sidebar bg-white border-end d-flex flex-column">
+  <aside
+    class="app-sidebar bg-white border-end d-flex flex-column"
+    :style="isOpen ? 'transform: translateX(0)' : 'transform: translateX(-100%)'"
+  >
     <div class="sidebar-brand p-3 border-bottom d-flex align-items-center justify-content-between">
       <router-link to="/" class="text-decoration-none d-flex align-items-center min-w-0">
         <div v-if="settings.logo_path" class="brand-logo me-2 overflow-hidden">
@@ -316,8 +319,5 @@ const handleLogout = async () => {
     transform: translateX(-100%);
   }
 
-  .app-sidebar:has(+ .sidebar-open) {
-    transform: translateX(0);
-  }
 }
 </style>
