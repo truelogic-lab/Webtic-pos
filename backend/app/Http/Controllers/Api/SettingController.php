@@ -34,9 +34,18 @@ class SettingController extends Controller
 
         unset($validated['logo']);
 
+        $oldLogoPath = $settings->logo_path;
+        $newLogoUploaded = false;
+
         if ($request->hasFile('logo')) {
-            if ($settings->logo_path) Storage::disk('public')->delete($settings->logo_path);
-            $validated['logo_path'] = $request->file('logo')->store('logos', 'public');
+            $newLogoPath = $request->file('logo')->store('logos', 'public');
+
+            if (!$newLogoPath) {
+                throw new \RuntimeException('Failed to upload the new logo.');
+            }
+
+            $validated['logo_path'] = $newLogoPath;
+            $newLogoUploaded = true;
         }
 
         foreach (['mpesa_enabled', 'cash_enabled', 'show_tax', 'show_discount'] as $bool) {
@@ -46,6 +55,17 @@ class SettingController extends Controller
         }
 
         $settings->update($validated);
+
+        if ($newLogoUploaded && $oldLogoPath && $oldLogoPath !== $settings->logo_path) {
+            try {
+                Storage::disk('public')->delete($oldLogoPath);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        $settings->refresh();
+
         return response()->json($settings);
     }
 }
