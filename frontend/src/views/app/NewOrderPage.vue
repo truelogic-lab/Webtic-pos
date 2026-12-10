@@ -18,13 +18,20 @@
           <i class="ri-search-line"></i>
           <input
             v-model="searchQuery"
+            ref="barcodeInput"
             type="text"
-            placeholder="Search products..."
+            placeholder="Search products or scan barcode..."
+            @keydown.enter.prevent="handleBarcodeEnter"
           />
           <button v-if="searchQuery" @click="searchQuery = ''" aria-label="Clear search">
             <i class="ri-close-line"></i>
           </button>
         </div>
+
+        <button class="scan-button" type="button" @click="openBarcodeScanner">
+          <i class="ri-barcode-line"></i>
+          Scan barcode
+        </button>
 
         <div class="category-list">
           <button
@@ -238,6 +245,33 @@
       </div>
     </aside>
 
+    <!-- Checkout Barcode Scanner -->
+    <div v-if="showBarcodeScanner" class="scanner-overlay">
+      <div class="scanner-modal">
+        <div class="scanner-header">
+          <div>
+            <p class="eyebrow">PRODUCT SCANNING</p>
+            <h2>Scan product</h2>
+          </div>
+          <button type="button" @click="closeBarcodeScanner" aria-label="Close scanner">
+            <i class="ri-close-line"></i>
+          </button>
+        </div>
+
+        <p class="scanner-description">
+          Point the rear camera at the product barcode. The product will be added to your order automatically.
+        </p>
+
+        <div id="checkout-barcode-reader"></div>
+
+        <p v-if="barcodeScannerError" class="scanner-error">{{ barcodeScannerError }}</p>
+
+        <button class="scanner-cancel" type="button" @click="closeBarcodeScanner">
+          Cancel scanning
+        </button>
+      </div>
+    </div>
+
     <!-- Receipt -->
     <div v-if="showReceipt" class="receipt-overlay">
       <div class="receipt-modal">
@@ -287,10 +321,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
 import { useSettings } from '../../composables/useSettings'
+import { Html5Qrcode } from 'html5-qrcode'
 
 const { showAlert } = useAlert()
 const { settings } = useSettings()
@@ -298,6 +333,7 @@ const { settings } = useSettings()
 const categories = ref<any[]>([])
 const selectedCategory = ref('All')
 const searchQuery = ref('')
+const barcodeInput = ref<HTMLInputElement | null>(null)
 const products = ref<any[]>([])
 const fetching = ref(true)
 const cart = ref<any[]>([])
@@ -310,6 +346,11 @@ const showReceipt = ref(false)
 const receipt = ref<any>({})
 const tables = ref<any[]>([])
 const tableNumber = ref('Takeaway')
+
+const showBarcodeScanner = ref(false)
+const barcodeScannerError = ref('')
+let checkoutScanner: Html5Qrcode | null = null
+let barcodeScanLocked = false
 
 const fetchData = async () => {
   fetching.value = true
@@ -344,7 +385,9 @@ const getAvailableStock = (product: any) => {
 const filteredProducts = computed(() => {
   return products.value.filter(p => {
     const matchCat = selectedCategory.value === 'All' || p.category?.name === selectedCategory.value
-    const matchSearch = p.name.toLowerCase().includes(searchQuery.value.toLowerCase())
+    const query = searchQuery.value.trim().toLowerCase()
+    const matchSearch = p.name.toLowerCase().includes(query) ||
+      String(p.barcode || '').toLowerCase().includes(query)
     return matchCat && matchSearch
   })
 })
@@ -372,6 +415,27 @@ const addToCart = (product: any) => {
   else { cart.value.push({ ...product, qty: 1 }); showAlert(`${product.name} added`, 'success') }
 }
 
+
+const handleBarcodeEnter = () => {
+  const scannedCode = searchQuery.value.trim().toLowerCase()
+  if (!scannedCode) return
+
+  const product = products.value.find(
+    item => String(item.barcode || '').trim().toLowerCase() === scannedCode
+  )
+
+  if (!product) {
+    showAlert(`No product found for barcode: ${searchQuery.value.trim()}`, 'danger')
+    searchQuery.value = ''
+    barcodeInput.value?.focus()
+    return
+  }
+
+  addToCart(product)
+  searchQuery.value = ''
+  barcodeInput.value?.focus()
+}
+
 const updateQty = (item: any, amount: number) => {
   if (amount > 0 && getAvailableStock(item) <= 0) { showAlert(`No more stock available for ${item.name}`, 'danger'); return }
   item.qty += amount; if (item.qty <= 0) removeFromCart(cart.value.indexOf(item))
@@ -379,6 +443,76 @@ const updateQty = (item: any, amount: number) => {
 
 const removeFromCart = (index: number) => { cart.value.splice(index, 1) }
 const clearCart = () => { cart.value = []; cashReceived.value = null; mpesaNumber.value = ''; localStorage.removeItem('webtic_cart') }
+
+const closeBarcodeScanner = async () => {
+  showBarcodeScanner.value = false
+  barcodeScanLocked = false
+
+  if (checkoutScanner) {
+    try {
+      if (checkoutScanner.isScanning) {
+        await checkoutScanner.stop()
+      }
+      await checkoutScanner.clear()
+    } catch (error) {
+      console.warn('Barcode scanner cleanup:', error)
+    } finally {
+      checkoutScanner = null
+    }
+  }
+}
+
+const handleScannedBarcode = async (decodedText: string) => {
+  if (barcodeScanLocked) return
+  barcodeScanLocked = true
+
+  const scannedCode = decodedText.trim().toLowerCase()
+  const product = products.value.find(
+    item => String(item.barcode || '').trim().toLowerCase() === scannedCode
+  )
+
+  if (!product) {
+    showAlert(`No product found for barcode: ${decodedText}`, 'danger')
+    await closeBarcodeScanner()
+    return
+  }
+
+  addToCart(product)
+  await closeBarcodeScanner()
+}
+
+const openBarcodeScanner = async () => {
+  barcodeScannerError.value = ''
+  barcodeScanLocked = false
+  showBarcodeScanner.value = true
+
+  await nextTick()
+
+  try {
+    checkoutScanner = new Html5Qrcode('checkout-barcode-reader')
+
+    await checkoutScanner.start(
+      { facingMode: 'environment' },
+      {
+        fps: 10,
+        qrbox: { width: 280, height: 140 },
+        aspectRatio: 1.5
+      },
+      async (decodedText) => {
+        await handleScannedBarcode(decodedText)
+      },
+      () => {}
+    )
+  } catch (error: any) {
+    barcodeScannerError.value =
+      error?.message || 'Unable to open the camera. Allow camera access and try again.'
+
+    if (checkoutScanner) {
+      try { await checkoutScanner.clear() } catch {}
+      checkoutScanner = null
+    }
+  }
+}
 
 const holdOrder = async () => {
   if (cart.value.length === 0) return
@@ -419,6 +553,10 @@ const checkout = async () => {
 }
 
 const printReceipt = () => window.print()
+
+onUnmounted(() => {
+  void closeBarcodeScanner()
+})
 </script>
 
 <style scoped>
@@ -523,6 +661,101 @@ const printReceipt = () => window.print()
   border: 0;
   background: transparent;
   color: #899499;
+}
+
+.scan-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 41px;
+  margin-top: 10px;
+  padding: 0 15px;
+  border: 1px solid #078da2;
+  border-radius: 4px;
+  background: #edf8f9;
+  color: #087f91;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.scan-button i {
+  font-size: 17px;
+}
+
+.scanner-overlay {
+  position: fixed;
+  z-index: 2100;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 18px;
+  background: rgba(20, 32, 37, .72);
+}
+
+.scanner-modal {
+  width: 100%;
+  max-width: 480px;
+  padding: 20px;
+  background: #fff;
+  color: #27343a;
+}
+
+.scanner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scanner-header h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.scanner-header button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: #f1f5f5;
+  color: #536168;
+  font-size: 20px;
+}
+
+.scanner-description {
+  margin: 14px 0;
+  color: #7c898e;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#checkout-barcode-reader {
+  width: 100%;
+  overflow: hidden;
+}
+
+#checkout-barcode-reader video {
+  max-width: 100%;
+}
+
+.scanner-error {
+  margin: 12px 0;
+  color: #b64e49;
+  font-size: 12px;
+}
+
+.scanner-cancel {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 15px;
+  border: 1px solid #dfe6e7;
+  background: #fff;
+  color: #536168;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .category-list {
