@@ -26,6 +26,7 @@ import UnitsPage from '../views/app/UnitsPage.vue'
 import FormulasPage from '../views/app/FormulasPage.vue'
 import ShiftHistoryPage from '../views/app/ShiftHistoryPage.vue'
 import CashFlowPage from '../views/app/CashFlowPage.vue'
+import CashBookPage from '../views/app/CashBookPage.vue'
 import DailyReportPage from '../views/app/DailyReportPage.vue'
 import CustomersPage from '../views/app/CustomersPage.vue'
 import SuppliersPage from '../views/app/SuppliersPage.vue'
@@ -65,6 +66,7 @@ const router = createRouter({
         { path: 'held-orders', name: 'held-orders', component: HeldOrdersPage },
         { path: 'shift-history', name: 'shift-history', component: ShiftHistoryPage },
         { path: 'cash-flow', name: 'cash-flow', component: CashFlowPage, meta: { role: 'admin' } },
+        { path: 'cash-book', name: 'cash-book', component: CashBookPage, meta: { role: 'admin' } },
         { path: 'daily-report', name: 'daily-report', component: DailyReportPage, meta: { role: 'admin' } },
         { path: 'orders', name: 'orders', component: OrdersPage, meta: { role: 'admin' } },
         { path: 'menu', name: 'menu', component: MenuItemsPage, meta: { role: 'admin' } },
