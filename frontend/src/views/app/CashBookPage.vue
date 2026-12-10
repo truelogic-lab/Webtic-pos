@@ -248,14 +248,23 @@
                   </td>
                   <td>{{ entry.items?.length || 0 }}</td>
                   <td>
-                    <button
-                      v-if="entry.receipt_path"
-                      type="button"
-                      class="bill-link"
-                      @click="downloadReceipt(entry)"
-                    >
-                      <i class="ri-download-line"></i> Download
-                    </button>
+                    <template v-if="entry.receipt_path">
+                      <button
+                        type="button"
+                        class="bill-link"
+                        @click="viewReceipt(entry)"
+                      >
+                        <i class="ri-eye-line"></i> View
+                      </button>
+                      <span style="margin: 0 8px; color: #cbd5d9;">|</span>
+                      <button
+                        type="button"
+                        class="bill-link"
+                        @click="downloadReceipt(entry)"
+                      >
+                        <i class="ri-download-line"></i> Download
+                      </button>
+                    </template>
                     <span v-else class="no-bill">—</span>
                   </td>
                   <td
@@ -415,6 +424,22 @@ const handleReceipt = (event: Event) => {
 const clearReceipt = () => {
   receipt.value = null
   if (receiptInput.value) receiptInput.value.value = ''
+}
+
+const viewReceipt = async (entry: any) => {
+  if (!entry.receipt_path) return
+
+  try {
+    const response = await api.get(`/cash-book/${entry.id}/receipt`, {
+      responseType: 'blob'
+    })
+
+    const blobUrl = URL.createObjectURL(response.data)
+    window.open(blobUrl, '_blank')
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000)
+  } catch {
+    showAlert('Failed to open the receipt.', 'danger')
+  }
 }
 
 const downloadReceipt = async (entry: any) => {
