@@ -85,4 +85,80 @@ class JournalEntryController extends Controller
             'data' => $entry
         ], 201);
     }
+
+
+    public function reverse(Request $request, int $id)
+    {
+        $validated = $request->validate([
+            'entry_date' => ['required', 'date'],
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        $reversal = DB::transaction(function () use ($request, $id, $validated) {
+            $original = DB::table('journal_entries')
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$original) {
+                abort(404, 'Journal entry not found.');
+            }
+
+            if ($original->status !== 'posted') {
+                abort(422, 'Only posted journal entries can be reversed.');
+            }
+
+            $lines = DB::table('journal_entry_lines')
+                ->where('journal_entry_id', $id)
+                ->get();
+
+            if ($lines->count() < 2) {
+                abort(422, 'Journal entry has no valid lines to reverse.');
+            }
+
+            $reversalId = DB::table('journal_entries')->insertGetId([
+                'reference' => 'REV-' . strtoupper(\\Illuminate\\Support\\Str::random(12)),
+                'entry_date' => $validated['entry_date'],
+                'description' => 'Reversal of ' . $original->reference,
+                'source_type' => 'journal_reversal',
+                'source_id' => $original->id,
+                'status' => 'posted',
+                'created_by' => $request->user()->id,
+                'posted_at' => now(),
+                'notes' => $validated['reason'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($lines as $line) {
+                DB::table('journal_entry_lines')->insert([
+                    'journal_entry_id' => $reversalId,
+                    'account_id' => $line->account_id,
+                    'debit' => $line->credit,
+                    'credit' => $line->debit,
+                    'description' => 'Reversal: ' . ($line->description ?? ''),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            DB::table('journal_entries')
+                ->where('id', $id)
+                ->update([
+                    'status' => 'reversed',
+                    'reversed_entry_id' => $reversalId,
+                    'updated_at' => now(),
+                ]);
+
+            return DB::table('journal_entries')
+                ->where('id', $reversalId)
+                ->first();
+        });
+
+        return response()->json([
+            'message' => 'Journal entry reversed successfully.',
+            'data' => $reversal,
+        ]);
+    }
+
 }
