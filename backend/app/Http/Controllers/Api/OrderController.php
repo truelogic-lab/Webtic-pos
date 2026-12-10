@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -13,20 +14,21 @@ use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
-    public function index() { 
-        return Order::with('items.menuItem', 'user')->latest()->get(); 
+    public function index()
+    {
+        return Order::with('items.menuItem', 'user')->latest()->get();
     }
 
     public function held()
     {
         return Order::with('items.menuItem', 'user')
             ->where('status', 'held')
-            ->orderBy('created_at', 'asc')->get();
+            ->orderBy('created_at', 'asc')
+            ->get();
     }
 
     public function store(Request $request)
     {
-        // 1. Strict validation
         $validated = $request->validate([
             'table_number' => 'nullable|string|max:50',
             'items' => 'required|array|min:1|max:50',
@@ -40,47 +42,65 @@ class OrderController extends Controller
         ]);
 
         $status = $validated['status'] ?? 'completed';
-        $discount = (float)($validated['discount'] ?? 0);
+        $paymentMethod = $validated['payment_method'] ?? 'cash';
+        $discount = (float) ($validated['discount'] ?? 0);
 
-        // 2. Check for open shift
-        $register = Register::where('user_id', auth()->id())->where('status', 'open')->first();
+        $deviceId = $request->header('X-Device-ID', 'device-01');
+
+        $register = Register::where('device_id', $deviceId)
+            ->where('status', 'open')
+            ->first();
+
         if (!$register && $status === 'completed') {
-            return response()->json(['message' => 'No active shift. Please open register.'], 422);
+            return response()->json([
+                'message' => 'No active shift. Please open register.'
+            ], 422);
         }
 
-        // 3. Get fresh settings
         $settings = Setting::first();
-        $taxRate = (float)($settings->tax_rate ?? 16);
+        $taxRate = (float) ($settings->tax_rate ?? 16);
 
-        // 4. Transaction with row locking
-        return DB::transaction(function () use ($request, $validated, $taxRate, $register, $status, $discount) {
-            
-            // CRITICAL: Lock products to prevent concurrent stock depletion
-            $productIds = collect($validated['items'])->pluck('menu_item_id')->unique();
-            $products = MenuItem::whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id');
+        return DB::transaction(function () use (
+            $request,
+            $validated,
+            $taxRate,
+            $register,
+            $status,
+            $discount,
+            $paymentMethod
+        ) {
+            $productIds = collect($validated['items'])
+                ->pluck('menu_item_id')
+                ->unique();
+
+            $products = MenuItem::whereIn('id', $productIds)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
             $subtotal = 0;
             $itemsToSave = [];
 
             foreach ($validated['items'] as $item) {
                 $product = $products->get($item['menu_item_id']);
-                
+
                 if (!$product) {
-                    return response()->json(['message' => 'Product not found.'], 422);
+                    return response()->json([
+                        'message' => 'Product not found.'
+                    ], 422);
                 }
 
-                // Stock check with actual current stock
                 if ($product->quantity < $item['quantity']) {
                     return response()->json([
                         'message' => "Insufficient stock for {$product->name}. Available: {$product->quantity}."
                     ], 422);
                 }
 
-                // CRITICAL: Always use server-side price
                 $serverPrice = (float) $product->price;
                 $lineTotal = $serverPrice * $item['quantity'];
+
                 $subtotal += $lineTotal;
-                
+
                 $itemsToSave[] = [
                     'menu_item_id' => $product->id,
                     'quantity' => $item['quantity'],
@@ -88,41 +108,55 @@ class OrderController extends Controller
                 ];
             }
 
-            // CRITICAL: Discount cannot exceed subtotal
             if ($discount > $subtotal) {
-                return response()->json(['message' => 'Discount cannot be greater than subtotal.'], 422);
+                return response()->json([
+                    'message' => 'Discount cannot be greater than subtotal.'
+                ], 422);
             }
 
             $discountedSubtotal = $subtotal - $discount;
             $tax = round($discountedSubtotal * ($taxRate / 100), 2);
             $total = $discountedSubtotal + $tax;
 
-            // Cash validation
             $cashReceived = 0;
             $changeAmount = 0;
+            $paidAt = null;
 
             if ($status === 'completed') {
-                if ($validated['payment_method'] === 'cash') {
-                    if (empty($validated['cash_received'])) {
-                        return response()->json(['message' => 'Cash amount required.'], 422);
-                    }
-                    if ($validated['cash_received'] < $total) {
+                if ($paymentMethod === 'cash') {
+                    if (!isset($validated['cash_received']) || $validated['cash_received'] <= 0) {
                         return response()->json([
-                            'message' => 'Insufficient cash. Total is KSh ' . number_format($total, 2) . ', received KSh ' . number_format($validated['cash_received'], 2)
+                            'message' => 'Cash amount required.'
                         ], 422);
                     }
-                    $cashReceived = (float)$validated['cash_received'];
-                    $changeAmount = $cashReceived - $total;
-                } elseif ($validated['payment_method'] === 'mpesa') {
-                    if (empty($validated['mpesa_number'])) {
-                        return response()->json(['message' => 'M-Pesa number required.'], 422);
+
+                    if ($validated['cash_received'] < $total) {
+                        return response()->json([
+                            'message' => 'Insufficient cash. Total is KSh '
+                                . number_format($total, 2)
+                                . ', received KSh '
+                                . number_format($validated['cash_received'], 2)
+                        ], 422);
                     }
-                    $cashReceived = $total; // Exact amount
+
+                    $cashReceived = (float) $validated['cash_received'];
+                    $changeAmount = $cashReceived - $total;
+                    $paidAt = now();
+                } elseif ($paymentMethod === 'mpesa') {
+                    if (empty($validated['mpesa_number'])) {
+                        return response()->json([
+                            'message' => 'M-Pesa number required.'
+                        ], 422);
+                    }
+
+                    // M-Pesa is not physical cash.
+                    // Leave unpaid until an authorized verification occurs.
+                    $cashReceived = 0;
                     $changeAmount = 0;
+                    $paidAt = null;
                 }
             }
 
-            // Create the order
             $order = Order::create([
                 'reference' => 'ORD-' . strtoupper(uniqid()),
                 'user_id' => auth()->id(),
@@ -133,17 +167,16 @@ class OrderController extends Controller
                 'tax' => $tax,
                 'tax_rate' => $taxRate,
                 'total' => $total,
-                'payment_method' => $validated['payment_method'] ?? 'cash',
+                'payment_method' => $paymentMethod,
                 'mpesa_number' => $validated['mpesa_number'] ?? null,
                 'cash_received' => $cashReceived,
                 'change_amount' => $changeAmount,
-                'paid_at' => $status === 'completed' ? now() : null,
+                'paid_at' => $paidAt,
                 'ip_address' => $request->ip(),
                 'status' => $status,
                 'kitchen_status' => $status === 'held' ? 'held' : 'pending',
             ]);
 
-            // Create items and deduct stock
             foreach ($itemsToSave as $item) {
                 OrderItem::create([
                     'order_id' => $order->id,
@@ -151,41 +184,61 @@ class OrderController extends Controller
                     'quantity' => $item['quantity'],
                     'price' => $item['price'],
                 ]);
-                
+
                 if ($status === 'completed') {
-                    // Deduct with locked row
                     MenuItem::where('id', $item['menu_item_id'])
                         ->decrement('quantity', $item['quantity']);
                 }
             }
 
-            AuditLog::record('order.created', 
+            AuditLog::record(
+                'order.created',
                 "Order {$order->reference} created. Subtotal: {$subtotal}, Discount: {$discount}, Tax: {$tax}, Total: {$total}",
                 $order,
                 [],
-                ['total' => $total, 'payment_method' => $order->payment_method]
+                [
+                    'total' => $total,
+                    'payment_method' => $order->payment_method,
+                    'paid_at' => $order->paid_at,
+                ]
             );
 
-            return response()->json($order->load('items.menuItem'), 201);
+            return response()->json(
+                $order->load('items.menuItem'),
+                201
+            );
         });
     }
 
     public function resume($id)
     {
         $order = Order::find($id);
+
         if (!$order || $order->status !== 'held') {
-            return response()->json(['message' => 'Order not found.'], 404);
+            return response()->json([
+                'message' => 'Order not found.'
+            ], 404);
         }
+
         return response()->json($order->load('items.menuItem'));
     }
 
     public function cancelHeld($id)
     {
         $order = Order::find($id);
+
         if ($order && $order->status === 'held') {
-            AuditLog::record('order.cancelled', "Held order {$order->reference} cancelled", $order);
+            AuditLog::record(
+                'order.cancelled',
+                "Held order {$order->reference} cancelled",
+                $order
+            );
+
             $order->delete();
         }
-        return response()->json(['message' => 'Held order cancelled']);
+
+        return response()->json([
+            'message' => 'Held order cancelled'
+        ]);
     }
 }
