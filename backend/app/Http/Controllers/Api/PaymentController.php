@@ -163,16 +163,13 @@ class PaymentController extends Controller
                 ];
             }
 
-            // Record cost of goods sold using the product cost available
-            // at verification time. Historical cost snapshots are preferable.
+            // Use the historical unit cost captured when the order was created.
             $costOfSales = 0;
 
             foreach ($order->items as $item) {
-                if ($item->menuItem) {
-                    $costOfSales +=
-                        (float) $item->menuItem->buying_price
-                        * (int) $item->quantity;
-                }
+                $costOfSales +=
+                    (float) $item->unit_cost
+                    * (int) $item->quantity;
             }
 
             $costOfSales = round($costOfSales, 2);
