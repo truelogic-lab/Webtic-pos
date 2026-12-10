@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\AuditLog;
+use App\Services\Accounting\JournalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PaymentController extends Controller
 {
@@ -41,14 +43,8 @@ class PaymentController extends Controller
                 ];
             });
 
-        $totalCash = $payments
-            ->where('method', 'cash')
-            ->sum('amount');
-
-        $totalMpesa = $payments
-            ->where('method', 'mpesa')
-            ->sum('amount');
-
+        $totalCash = $payments->where('method', 'cash')->sum('amount');
+        $totalMpesa = $payments->where('method', 'mpesa')->sum('amount');
         $totalAll = $payments->sum('amount');
 
         return response()->json([
@@ -65,10 +61,18 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function verify(Request $request, $orderId)
-    {
-        return DB::transaction(function () use ($orderId) {
-            $order = Order::whereKey($orderId)
+    public function verify(
+        Request $request,
+        $orderId,
+        JournalService $journalService
+    ) {
+        return DB::transaction(function () use (
+            $request,
+            $orderId,
+            $journalService
+        ) {
+            $order = Order::with('items.menuItem')
+                ->whereKey($orderId)
                 ->lockForUpdate()
                 ->first();
 
@@ -96,18 +100,120 @@ class PaymentController extends Controller
                 ], 422);
             }
 
+            $mpesaAccount = DB::table('financial_accounts')
+                ->where('account_type', 'mpesa')
+                ->where('is_active', true)
+                ->first();
+
+            if (!$mpesaAccount) {
+                throw ValidationException::withMessages([
+                    'accounting' => 'Configure an active M-Pesa financial account before verifying payments.',
+                ]);
+            }
+
+            $accounts = DB::table('chart_of_accounts')
+                ->whereIn('code', ['4100', '2140', '5100', '1150'])
+                ->where('is_active', true)
+                ->get()
+                ->keyBy('code');
+
+            foreach (['4100', '2140', '5100', '1150'] as $code) {
+                if (!$accounts->has($code)) {
+                    throw ValidationException::withMessages([
+                        'accounting' => "Required chart-of-account code {$code} is missing or inactive.",
+                    ]);
+                }
+            }
+
+            $revenue = round(
+                (float) $order->subtotal - (float) $order->discount,
+                2
+            );
+
+            $tax = round((float) $order->tax, 2);
+            $total = round((float) $order->total, 2);
+
+            if ($revenue < 0 || $total <= 0) {
+                throw ValidationException::withMessages([
+                    'accounting' => 'The order contains invalid accounting amounts.',
+                ]);
+            }
+
+            $lines = [
+                [
+                    'account_id' => $mpesaAccount->account_id,
+                    'debit' => $total,
+                    'credit' => 0,
+                    'description' => 'M-Pesa received for ' . $order->reference,
+                ],
+                [
+                    'account_id' => $accounts['4100']->id,
+                    'debit' => 0,
+                    'credit' => $revenue,
+                    'description' => 'Sales revenue',
+                ],
+            ];
+
+            if ($tax > 0) {
+                $lines[] = [
+                    'account_id' => $accounts['2140']->id,
+                    'debit' => 0,
+                    'credit' => $tax,
+                    'description' => 'Tax collected',
+                ];
+            }
+
+            // Record cost of goods sold using the product cost available
+            // at verification time. Historical cost snapshots are preferable.
+            $costOfSales = 0;
+
+            foreach ($order->items as $item) {
+                if ($item->menuItem) {
+                    $costOfSales +=
+                        (float) $item->menuItem->buying_price
+                        * (int) $item->quantity;
+                }
+            }
+
+            $costOfSales = round($costOfSales, 2);
+
+            if ($costOfSales > 0) {
+                $lines[] = [
+                    'account_id' => $accounts['5100']->id,
+                    'debit' => $costOfSales,
+                    'credit' => 0,
+                    'description' => 'Cost of goods sold',
+                ];
+
+                $lines[] = [
+                    'account_id' => $accounts['1150']->id,
+                    'debit' => 0,
+                    'credit' => $costOfSales,
+                    'description' => 'Inventory issued',
+                ];
+            }
+
+            $journalService->post([
+                'entry_date' => now()->toDateString(),
+                'description' => 'M-Pesa sale ' . $order->reference,
+                'source_type' => 'order',
+                'source_id' => $order->id,
+                'lines' => $lines,
+            ], $request->user()->id);
+
             $order->update([
                 'paid_at' => now(),
             ]);
 
             AuditLog::record(
                 'payment.verified',
-                "M-Pesa payment manually verified for order {$order->reference}",
+                "M-Pesa payment verified and posted for order {$order->reference}",
                 $order
             );
 
             return response()->json([
-                'message' => 'Payment verified',
+                'message' => 'Payment verified and accounting entry posted.',
+                'order_id' => $order->id,
             ]);
         });
     }
