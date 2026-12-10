@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\KitchenController;
 use App\Http\Controllers\Api\RestaurantTableController;
 use App\Http\Controllers\Api\BalanceSheetController;
 use App\Http\Controllers\Api\FinancialAccountController;
+use App\Http\Controllers\Api\JournalEntryController;
 
 /*
 |--------------------------------------------------------------------------
@@ -105,6 +106,12 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::put('/financial-accounts/{id}', [FinancialAccountController::class, 'update']);
     Route::delete('/financial-accounts/{id}', [FinancialAccountController::class, 'destroy']);
     Route::post('/financial-accounts/{id}/deactivate', [FinancialAccountController::class, 'deactivate']);
+
+    Route::get('/journal-entries', [JournalEntryController::class, 'index']);
+    Route::get('/journal-entries/{id}', [JournalEntryController::class, 'show']);
+    Route::post('/journal-entries', [JournalEntryController::class, 'store']);
+    Route::post('/journal-entries/{id}/reverse', [JournalEntryController::class, 'reverse']);
+    Route::post('/accounting/opening-balances', [JournalEntryController::class, 'openingBalance']);
     Route::get('/inventory', [InventoryController::class, 'index']);
 
     // Full Order History (all sales)

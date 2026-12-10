@@ -9,6 +9,8 @@ use App\Models\MenuItem;
 use App\Models\Register;
 use App\Models\Setting;
 use App\Models\AuditLog;
+use App\Services\Accounting\JournalService;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -27,7 +29,7 @@ class OrderController extends Controller
             ->get();
     }
 
-    public function store(Request $request)
+    public function store(Request $request, JournalService $journalService)
     {
         $validated = $request->validate([
             'table_number' => 'nullable|string|max:50',
@@ -67,7 +69,8 @@ class OrderController extends Controller
             $register,
             $status,
             $discount,
-            $paymentMethod
+            $paymentMethod,
+            $journalService
         ) {
             $productIds = collect($validated['items'])
                 ->pluck('menu_item_id')
@@ -189,6 +192,91 @@ class OrderController extends Controller
                     MenuItem::where('id', $item['menu_item_id'])
                         ->decrement('quantity', $item['quantity']);
                 }
+            }
+
+
+            // Post completed cash sales to the accounting ledger.
+            if ($status === 'completed' && $paymentMethod === 'cash') {
+                $cashAccount = DB::table('financial_accounts')
+                    ->where('account_type', 'cash')
+                    ->where('is_active', true)
+                    ->first();
+
+                if (!$cashAccount) {
+                    throw ValidationException::withMessages([
+                        'accounting' => 'Configure an active cash financial account before recording cash sales.',
+                    ]);
+                }
+
+                $accounts = DB::table('chart_of_accounts')
+                    ->whereIn('code', ['4100', '2140', '5100', '1150'])
+                    ->get()
+                    ->keyBy('code');
+
+                foreach (['4100', '2140', '5100', '1150'] as $code) {
+                    if (!$accounts->has($code)) {
+                        throw ValidationException::withMessages([
+                            'accounting' => "Required chart-of-account code {$code} is missing.",
+                        ]);
+                    }
+                }
+
+                $journalLines = [
+                    [
+                        'account_id' => $cashAccount->account_id,
+                        'debit' => round($total, 2),
+                        'credit' => 0,
+                        'description' => 'Cash received for ' . $order->reference,
+                    ],
+                    [
+                        'account_id' => $accounts['4100']->id,
+                        'debit' => 0,
+                        'credit' => round($discountedSubtotal, 2),
+                        'description' => 'Sales revenue',
+                    ],
+                ];
+
+                if ($tax > 0) {
+                    $journalLines[] = [
+                        'account_id' => $accounts['2140']->id,
+                        'debit' => 0,
+                        'credit' => round($tax, 2),
+                        'description' => 'Tax collected',
+                    ];
+                }
+
+                $costOfSales = 0;
+
+                foreach ($itemsToSave as $item) {
+                    $product = $products->get($item['menu_item_id']);
+                    $costOfSales += (float) $product->buying_price * $item['quantity'];
+                }
+
+                $costOfSales = round($costOfSales, 2);
+
+                if ($costOfSales > 0) {
+                    $journalLines[] = [
+                        'account_id' => $accounts['5100']->id,
+                        'debit' => $costOfSales,
+                        'credit' => 0,
+                        'description' => 'Cost of goods sold',
+                    ];
+
+                    $journalLines[] = [
+                        'account_id' => $accounts['1150']->id,
+                        'debit' => 0,
+                        'credit' => $costOfSales,
+                        'description' => 'Inventory issued',
+                    ];
+                }
+
+                $journalService->post([
+                    'entry_date' => now()->toDateString(),
+                    'description' => 'Cash sale ' . $order->reference,
+                    'source_type' => 'order',
+                    'source_id' => $order->id,
+                    'lines' => $journalLines,
+                ], $request->user()->id);
             }
 
             AuditLog::record(
