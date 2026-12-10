@@ -108,6 +108,7 @@ class OrderController extends Controller
                     'menu_item_id' => $product->id,
                     'quantity' => $item['quantity'],
                     'price' => $serverPrice,
+                    'unit_cost' => (float) $product->buying_price,
                 ];
             }
 
@@ -186,6 +187,7 @@ class OrderController extends Controller
                     'menu_item_id' => $item['menu_item_id'],
                     'quantity' => $item['quantity'],
                     'price' => $item['price'],
+                    'unit_cost' => $item['unit_cost'],
                 ]);
 
                 if ($status === 'completed') {
@@ -248,8 +250,7 @@ class OrderController extends Controller
                 $costOfSales = 0;
 
                 foreach ($itemsToSave as $item) {
-                    $product = $products->get($item['menu_item_id']);
-                    $costOfSales += (float) $product->buying_price * $item['quantity'];
+                    $costOfSales += (float) $item['unit_cost'] * $item['quantity'];
                 }
 
                 $costOfSales = round($costOfSales, 2);
