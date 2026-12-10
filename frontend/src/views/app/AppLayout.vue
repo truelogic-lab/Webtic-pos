@@ -14,9 +14,9 @@
     <!-- Manage Register Modal -->
     <div v-if="showRegisterModal" class="modal fade show d-block" style="background: rgba(15,23,42,0.6); z-index: 1060;" tabindex="-1">
       <div class="modal-dialog modal-dialog-centered modal-md">
-        <div class="modal-content border-0 shadow-lg rounded-4">
+        <div class="modal-content border-0 shadow-none rounded-0 bg-body">
           
-          <div class="modal-header border-bottom p-4 bg-light rounded-top-4">
+          <div class="modal-header border-bottom p-4 bg-transparent rounded-0">
             <div>
               <h5 class="fw-bold mb-1"><i class="ri-wallet-3-line me-2 text-primary"></i>Cash Drawer</h5>
               <p class="text-secondary small mb-0" v-if="register">Shift active since {{ formatTime(register.opened_at) }}</p>
@@ -42,7 +42,7 @@
                 <label class="form-label fw-semibold text-dark small mb-2">Starting Cash Float</label>
                 <div class="input-group input-group-lg">
                   <span class="input-group-text bg-light border-secondary border-opacity-25 fw-bold">KSh</span>
-                  <input type="number" class="form-control border-secondary border-opacity-25 fw-bold" v-model.number="openingFloat" placeholder="0.00" min="1" />
+                  <input type="number" class="form-control bg-transparent border-secondary border-opacity-25 fw-bold" v-model.number="openingFloat" placeholder="0.00" min="1" />
                 </div>
                 <small class="text-secondary mt-2 d-block">Enter the total cash currently in the drawer.</small>
               </div>
@@ -54,20 +54,20 @@
 
             <!-- CLOSE REGISTER FORM -->
             <div v-else>
-              <div class="bg-light rounded-3 p-3 mb-4">
-                <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+              <div class="register-summary mb-4">
+                <div class="d-flex justify-content-between border-bottom py-3">
                   <span class="text-secondary">Opening Float</span>
                   <span class="fw-semibold text-dark">KSh {{ formatCurrency(register.opening_float) }}</span>
                 </div>
-                <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+                <div class="d-flex justify-content-between border-bottom py-3">
                   <span class="text-secondary">Cash Sales (Net)</span>
                   <span class="fw-semibold text-success">+ KSh {{ formatCurrency(register.cash_sales) }}</span>
                 </div>
-                <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+                <div class="d-flex justify-content-between border-bottom py-3">
                   <span class="text-secondary">Cash Expenses</span>
                   <span class="fw-semibold text-danger">- KSh {{ formatCurrency(register.cash_expenses) }}</span>
                 </div>
-                <div class="d-flex justify-content-between pt-1">
+                <div class="d-flex justify-content-between py-3">
                   <span class="fw-bold text-dark">Expected in Drawer</span>
                   <span class="fw-bold text-dark">KSh {{ formatCurrency(register.expected_cash) }}</span>
                 </div>
@@ -77,12 +77,12 @@
                 <label class="form-label fw-semibold text-dark small mb-2">Actual Cash Count</label>
                 <div class="input-group input-group-lg">
                   <span class="input-group-text bg-light border-secondary border-opacity-25 fw-bold">KSh</span>
-                  <input type="number" class="form-control border-secondary border-opacity-25 fw-bold" v-model.number="closingCash" placeholder="0.00" min="0" />
+                  <input type="number" class="form-control bg-transparent border-secondary border-opacity-25 fw-bold" v-model.number="closingCash" placeholder="0.00" min="0" />
                 </div>
               </div>
 
               <!-- Difference Calculation -->
-              <div v-if="closingCash !== null" class="p-3 rounded-3 mb-4" :class="getDifferenceClass()">
+              <div v-if="closingCash !== null" class="register-difference mb-4 py-3 border-top border-bottom" :class="getDifferenceClass()">
                 <div class="d-flex justify-content-between align-items-center">
                   <div>
                     <div class="fw-bold text-uppercase small">{{ getDifferenceLabel() }}</div>
