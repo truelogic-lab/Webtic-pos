@@ -32,7 +32,7 @@
           </router-link>
         </li>
 
-        <li class="nav-item">
+        <li v-if="currentRole === 'admin'" class="nav-item">
           <router-link to="/pos/orders" class="nav-link" active-class="active">
             <i class="ri-file-list-3-line"></i><span>Sales & Orders</span>
           </router-link>
@@ -50,7 +50,7 @@
           </router-link>
         </li>
 
-        <li class="nav-item">
+        <li v-if="currentRole === 'admin'" class="nav-item">
           <router-link to="/pos/tables" class="nav-link" active-class="active">
             <i class="ri-layout-grid-line"></i><span>Table Management</span>
           </router-link>
