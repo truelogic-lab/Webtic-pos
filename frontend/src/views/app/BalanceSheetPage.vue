@@ -2,18 +2,27 @@
   <div class="balance-page">
     <div class="container-fluid balance-container">
 
-      <div class="page-toolbar d-flex justify-content-between align-items-center mb-4 d-print-none">
+      <div class="page-toolbar d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 d-print-none">
         <div>
           <h2>Balance Sheet</h2>
-          <p>Financial position of your business</p>
+          <p>Statement of Financial Position</p>
         </div>
 
-        <div class="d-flex gap-2">
-          <button class="btn btn-outline-secondary btn-sm" @click="fetchSheet" :disabled="loading">
-            <i class="ri-refresh-line me-1"></i> Refresh
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <input
+            type="date"
+            class="form-control form-control-sm"
+            v-model="asOf"
+          />
+          <button
+            class="btn btn-outline-secondary btn-sm"
+            @click="fetchSheet"
+            :disabled="loading"
+          >
+            Refresh
           </button>
           <button class="btn btn-dark btn-sm" @click="printReport">
-            <i class="ri-printer-line me-1"></i> Print
+            Print
           </button>
         </div>
       </div>
@@ -30,106 +39,89 @@
           <h4>BALANCE SHEET</h4>
           <p>Statement of Financial Position</p>
           <p class="statement-date">
-            As at {{ new Date().toLocaleDateString('en-GB', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric'
-            }) }}
+            As at {{ formatDate(data.as_of) }}
           </p>
         </div>
 
         <table class="balance-table">
           <thead>
             <tr>
-              <th class="account-heading">ACCOUNT</th>
+              <th>ACCOUNT</th>
               <th class="amount-heading">AMOUNT (KSh)</th>
             </tr>
           </thead>
 
           <tbody>
-            <!-- ASSETS -->
             <tr class="section-row">
               <td colspan="2">ASSETS</td>
             </tr>
 
-            <tr class="subsection-row">
-              <td colspan="2">Current Assets</td>
+            <tr v-for="account in data.assets.accounts" :key="account.id">
+              <td>
+                <span class="account-code">{{ account.code }}</span>
+                {{ account.name }}
+              </td>
+              <td class="amount">{{ formatCurrency(account.balance) }}</td>
             </tr>
 
-            <tr>
-              <td>Cash on Hand</td>
-              <td class="amount">{{ formatCurrency(data.assets.cash_on_hand) }}</td>
-            </tr>
-
-            <tr>
-              <td>M-Pesa Balance</td>
-              <td class="amount">{{ formatCurrency(data.assets.mpesa_balance) }}</td>
-            </tr>
-
-            <tr>
-              <td>Accounts Receivable</td>
-              <td class="amount">{{ formatCurrency(data.assets.accounts_receivable) }}</td>
-            </tr>
-
-            <tr>
-              <td>Inventory</td>
-              <td class="amount">{{ formatCurrency(data.assets.inventory_value) }}</td>
-            </tr>
-
-            <tr class="subtotal-row">
-              <td>Total Current Assets</td>
-              <td class="amount">{{ formatCurrency(data.assets.total_assets) }}</td>
+            <tr v-if="!data.assets.accounts.length">
+              <td colspan="2" class="empty-row">No asset balances recorded.</td>
             </tr>
 
             <tr class="total-row">
               <td>TOTAL ASSETS</td>
-              <td class="amount">{{ formatCurrency(data.assets.total_assets) }}</td>
+              <td class="amount">{{ formatCurrency(data.total_assets) }}</td>
             </tr>
 
-            <!-- LIABILITIES -->
             <tr class="section-row">
               <td colspan="2">LIABILITIES</td>
             </tr>
 
-            <tr class="subsection-row">
-              <td colspan="2">Current Liabilities</td>
+            <tr v-for="account in data.liabilities.accounts" :key="account.id">
+              <td>
+                <span class="account-code">{{ account.code }}</span>
+                {{ account.name }}
+              </td>
+              <td class="amount">{{ formatCurrency(account.balance) }}</td>
             </tr>
 
-            <tr>
-              <td>Accounts Payable</td>
-              <td class="amount">{{ formatCurrency(data.liabilities.accounts_payable) }}</td>
-            </tr>
-
-            <tr class="subtotal-row">
-              <td>Total Current Liabilities</td>
-              <td class="amount">{{ formatCurrency(data.liabilities.total_liabilities) }}</td>
+            <tr v-if="!data.liabilities.accounts.length">
+              <td colspan="2" class="empty-row">No liability balances recorded.</td>
             </tr>
 
             <tr class="total-row">
               <td>TOTAL LIABILITIES</td>
-              <td class="amount">{{ formatCurrency(data.liabilities.total_liabilities) }}</td>
+              <td class="amount">{{ formatCurrency(data.total_liabilities) }}</td>
             </tr>
 
-            <!-- EQUITY -->
             <tr class="section-row">
               <td colspan="2">OWNER'S EQUITY</td>
             </tr>
 
+            <tr v-for="account in data.equity.accounts" :key="account.id">
+              <td>
+                <span class="account-code">{{ account.code }}</span>
+                {{ account.name }}
+              </td>
+              <td class="amount">{{ formatCurrency(account.balance) }}</td>
+            </tr>
+
             <tr>
-              <td>Owner's Equity</td>
-              <td class="amount">{{ formatCurrency(data.equity) }}</td>
-            </tr>
-
-            <tr class="subtotal-row">
-              <td>Total Owner's Equity</td>
-              <td class="amount">{{ formatCurrency(data.equity) }}</td>
-            </tr>
-
-            <!-- ACCOUNTING EQUATION -->
-            <tr class="grand-total-row">
-              <td>TOTAL LIABILITIES AND OWNER'S EQUITY</td>
+              <td>Current Year Profit / Loss</td>
               <td class="amount">
-                {{ formatCurrency(data.liabilities.total_liabilities + data.equity) }}
+                {{ formatCurrency(data.equity.current_year_profit_loss) }}
+              </td>
+            </tr>
+
+            <tr class="total-row">
+              <td>TOTAL EQUITY</td>
+              <td class="amount">{{ formatCurrency(data.equity.total) }}</td>
+            </tr>
+
+            <tr class="grand-total-row">
+              <td>TOTAL LIABILITIES AND EQUITY</td>
+              <td class="amount">
+                {{ formatCurrency(data.total_liabilities_and_equity) }}
               </td>
             </tr>
           </tbody>
@@ -137,23 +129,43 @@
 
         <div class="accounting-equation">
           <div class="equation-title">ACCOUNTING EQUATION</div>
+
           <div class="equation-content">
-            <span>Total Assets</span>
-            <strong>{{ formatCurrency(data.assets.total_assets) }}</strong>
+            <div>
+              <span>Total Assets</span>
+              <strong>{{ formatCurrency(data.total_assets) }}</strong>
+            </div>
+
             <span class="equals">=</span>
-            <span>Liabilities + Equity</span>
-            <strong>{{ formatCurrency(data.liabilities.total_liabilities + data.equity) }}</strong>
+
+            <div>
+              <span>Liabilities + Equity</span>
+              <strong>
+                {{ formatCurrency(data.total_liabilities_and_equity) }}
+              </strong>
+            </div>
+          </div>
+
+          <div
+            class="balance-status"
+            :class="data.is_balanced ? 'balanced' : 'unbalanced'"
+          >
+            <strong>
+              {{ data.is_balanced ? 'BALANCED' : 'OUT OF BALANCE' }}
+            </strong>
+            <span>
+              Difference: KSh {{ formatCurrency(data.balance_difference) }}
+            </span>
           </div>
         </div>
 
         <div class="statement-footer">
           <span>Generated by {{ settings.company_name }}</span>
-          <span>{{ new Date(data.generated_at).toLocaleString() }}</span>
+          <span>Generated: {{ new Date(data.generated_at).toLocaleString() }}</span>
         </div>
       </div>
 
       <div v-else class="empty-state">
-        <i class="ri-file-chart-line"></i>
         <h5>Balance sheet unavailable</h5>
         <p>Unable to retrieve the financial statement.</p>
         <button class="btn btn-outline-secondary btn-sm" @click="fetchSheet">
@@ -177,10 +189,24 @@ const { settings } = useSettings()
 const loading = ref(true)
 const data = ref<any>(null)
 
+const today = new Date()
+const asOf = ref([
+  today.getFullYear(),
+  String(today.getMonth() + 1).padStart(2, '0'),
+  String(today.getDate()).padStart(2, '0')
+].join('-'))
+
 const formatCurrency = (value: any) =>
   Number(value || 0).toLocaleString('en-KE', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
+  })
+
+const formatDate = (value: string) =>
+  new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
   })
 
 const printReport = () => {
@@ -191,9 +217,13 @@ const fetchSheet = async () => {
   loading.value = true
 
   try {
-    const res = await api.get('/balance-sheet')
+    const res = await api.get('/balance-sheet', {
+      params: { as_of: asOf.value }
+    })
+
     data.value = res.data
   } catch (err) {
+    data.value = null
     showAlert('Failed to load balance sheet', 'danger')
   } finally {
     loading.value = false
@@ -207,8 +237,7 @@ onMounted(fetchSheet)
 .balance-page {
   min-height: 100vh;
   padding: 30px;
-  background: transparent;
-  color: #222;
+  color: #26343a;
 }
 
 .balance-container {
@@ -220,7 +249,6 @@ onMounted(fetchSheet)
   font-size: 23px;
   font-weight: 700;
   margin: 0 0 5px;
-  color: #26343a;
 }
 
 .page-toolbar p {
@@ -233,9 +261,6 @@ onMounted(fetchSheet)
   max-width: 850px;
   margin: 0 auto;
   padding: 20px 0;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
 }
 
 .statement-header {
@@ -246,27 +271,24 @@ onMounted(fetchSheet)
 .statement-header h3 {
   font-size: 19px;
   font-weight: 700;
-  margin: 0 0 18px;
-  color: #222;
+  margin-bottom: 18px;
 }
 
 .statement-header h4 {
   font-size: 16px;
   font-weight: 800;
   letter-spacing: .09em;
-  margin: 0 0 6px;
-  color: #222;
 }
 
 .statement-header p {
-  color: #555;
+  color: #657278;
   font-size: 12px;
-  margin: 3px 0;
+  margin: 4px 0;
 }
 
-.statement-header .statement-date {
+.statement-date {
   font-weight: 600;
-  margin-top: 10px;
+  margin-top: 10px !important;
 }
 
 .balance-table {
@@ -280,16 +302,11 @@ onMounted(fetchSheet)
   border-top: 2px solid #333;
   border-bottom: 1px solid #333;
   font-size: 10px;
-  font-weight: 750;
   letter-spacing: .07em;
-  color: #555;
-}
-
-.account-heading {
   text-align: left;
 }
 
-.amount-heading {
+.balance-table .amount-heading {
   text-align: right;
   width: 32%;
 }
@@ -297,7 +314,6 @@ onMounted(fetchSheet)
 .balance-table tbody td {
   padding: 10px;
   border-bottom: 1px solid #eceeef;
-  color: #3e474b;
 }
 
 .balance-table .amount {
@@ -306,37 +322,19 @@ onMounted(fetchSheet)
   white-space: nowrap;
 }
 
+.account-code {
+  display: inline-block;
+  min-width: 75px;
+  color: #899398;
+  font-size: 11px;
+}
+
 .section-row td {
   padding: 19px 10px 9px !important;
   border-bottom: 1px solid #444 !important;
-  color: #222 !important;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: .06em;
-}
-
-.subsection-row td {
-  padding-top: 13px !important;
-  padding-bottom: 7px !important;
-  color: #343e43 !important;
-  font-weight: 700;
-  font-style: italic;
-  border-bottom: 0 !important;
-}
-
-.subsection-row td:first-child {
-  padding-left: 20px !important;
-}
-
-.balance-table tbody tr:not(.section-row):not(.subsection-row) td:first-child {
-  padding-left: 30px;
-}
-
-.subtotal-row td {
-  font-weight: 700;
-  color: #27343a !important;
-  border-top: 1px solid #aeb7bb;
-  border-bottom: 1px solid #aeb7bb;
 }
 
 .total-row td {
@@ -344,28 +342,26 @@ onMounted(fetchSheet)
   padding-bottom: 13px !important;
   border-top: 1px solid #333 !important;
   border-bottom: 3px double #333 !important;
-  color: #222 !important;
   font-weight: 800;
-  font-size: 12px;
 }
 
 .grand-total-row td {
   padding: 15px 10px !important;
   border-top: 2px solid #333 !important;
   border-bottom: 3px double #333 !important;
-  color: #222 !important;
   font-size: 12px;
   font-weight: 800;
 }
 
-.grand-total-row td:first-child {
-  padding-left: 10px !important;
+.empty-row {
+  color: #899398;
+  text-align: center;
+  font-style: italic;
 }
 
 .accounting-equation {
   margin-top: 28px;
-  padding: 16px 0;
-  border: 0;
+  padding: 18px 0;
   border-top: 1px solid #dce1e3;
 }
 
@@ -374,29 +370,54 @@ onMounted(fetchSheet)
   font-weight: 800;
   letter-spacing: .08em;
   color: #657278;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .equation-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 15px;
   flex-wrap: wrap;
+}
+
+.equation-content div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   font-size: 12px;
-  color: #4c585d;
+  color: #657278;
 }
 
 .equation-content strong {
   color: #222;
-  font-size: 13px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 
-.equation-content .equals {
-  font-size: 17px;
+.equals {
+  font-size: 20px;
   font-weight: 700;
-  color: #899398;
+}
+
+.balance-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.balanced {
+  background: #eaf6ef;
+  color: #187447;
+}
+
+.unbalanced {
+  background: #fff0ef;
+  color: #b42318;
 }
 
 .statement-footer {
@@ -417,27 +438,9 @@ onMounted(fetchSheet)
   color: #78868c;
 }
 
-.empty-state i {
-  font-size: 38px;
-  color: #89989e;
-}
-
-.empty-state h5 {
-  margin-top: 12px;
-  color: #303e44;
-}
-
-.empty-state p {
-  font-size: 13px;
-}
-
 @media (max-width: 767px) {
   .balance-page {
     padding: 18px 10px;
-  }
-
-  .financial-statement {
-    padding: 20px 0;
   }
 
   .balance-table {
@@ -448,20 +451,12 @@ onMounted(fetchSheet)
     padding: 9px 5px;
   }
 
-  .balance-table tbody tr:not(.section-row):not(.subsection-row) td:first-child {
-    padding-left: 15px;
+  .account-code {
+    min-width: 55px;
   }
 
-  .section-row td {
-    padding-left: 5px !important;
-  }
-
-  .subsection-row td:first-child {
-    padding-left: 10px !important;
-  }
-
-  .equation-content {
-    gap: 8px;
+  .balance-status {
+    flex-direction: column;
   }
 
   .statement-footer {
@@ -476,21 +471,13 @@ onMounted(fetchSheet)
   }
 
   .balance-page {
-    background: #fff !important;
     padding: 0 !important;
-    min-height: auto;
   }
 
-  .balance-container {
-    max-width: none;
-    padding: 0;
-  }
-
+  .balance-container,
   .financial-statement {
     max-width: none;
     padding: 0;
-    border: 0;
-    box-shadow: none;
   }
 
   .balance-table {
