@@ -35,7 +35,7 @@ use App\Http\Controllers\Api\JournalEntryController;
 Route::post('/login', [AuthController::class, 'login']);
 
 Route::get('/public-settings', function () {
-    return \App\Models\Setting::select('company_name', 'logo_path', 'phone', 'address', 'receipt_footer', 'tax_rate', 'show_tax', 'show_discount')->first()
+    return \App\Models\Setting::select('company_name', 'logo_path', 'phone', 'address', 'receipt_footer', 'tax_rate', 'tax_inclusive', 'show_tax', 'show_discount')->first()
         ?? response()->json(['company_name' => 'Webtic POS']);
 });
 
