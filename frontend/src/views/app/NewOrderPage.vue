@@ -160,7 +160,7 @@
         <div class="totals">
           <div><span>Subtotal</span><strong>KSh {{ subtotal.toLocaleString('en-KE') }}</strong></div>
           <div v-if="settings.show_tax">
-            <span>Tax ({{ settings.tax_rate }}%)</span>
+            <span>{{ settings.tax_inclusive ? "VAT included" : "VAT" }} ({{ settings.tax_rate }}%)</span>
             <strong>KSh {{ tax.toLocaleString('en-KE') }}</strong>
           </div>
           <div class="grand-total">
@@ -303,7 +303,7 @@
 
         <div class="receipt-totals">
           <div><span>Subtotal</span><strong>KSh {{ receipt.subtotal }}</strong></div>
-          <div v-if="settings.show_tax"><span>Tax</span><strong>KSh {{ receipt.tax }}</strong></div>
+          <div v-if="settings.show_tax"><span>{{ receipt.tax_inclusive ? "VAT included" : "VAT" }} ({{ receipt.tax_rate }}%)</span><strong>KSh {{ receipt.tax }}</strong></div>
           <div class="receipt-grand"><span>Total</span><strong>KSh {{ receipt.total }}</strong></div>
           <div v-if="receipt.payment_method === 'cash'"><span>Cash received</span><strong>KSh {{ receipt.cash_received }}</strong></div>
           <div v-if="receipt.payment_method === 'cash'"><span>Change</span><strong>KSh {{ receipt.change_amount }}</strong></div>
@@ -395,8 +395,21 @@ const filteredProducts = computed(() => {
 })
 
 const subtotal = computed(() => cart.value.reduce((sum, item) => sum + (item.price * item.qty), 0))
-const tax = computed(() => Math.round(subtotal.value * (settings.tax_rate / 100)))
-const total = computed(() => subtotal.value + tax.value)
+const tax = computed(() => {
+  const rate = Number(settings.tax_rate) || 0
+  const base = subtotal.value
+
+  if (settings.tax_inclusive) {
+    return rate > 0 ? Number((base * rate / (100 + rate)).toFixed(2)) : 0
+  }
+
+  return Number((base * rate / 100).toFixed(2))
+})
+
+const total = computed(() => settings.tax_inclusive
+  ? subtotal.value
+  : subtotal.value + tax.value
+)
 
 const changeDue = computed(() => {
   if (paymentMethod.value !== 'cash' || cashReceived.value === null) return 0

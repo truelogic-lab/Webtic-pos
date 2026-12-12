@@ -65,7 +65,17 @@
             </div>
             
             <div class="col-12">
-              <div class="form-check form-switch mb-2">
+              <div class="border rounded-3 p-3 mb-3">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="taxInclusive" v-model="settings.tax_inclusive" />
+                  <label class="form-check-label fw-semibold text-dark" for="taxInclusive">Menu prices include VAT</label>
+                </div>
+                <small class="text-secondary">
+                  Enabled: menu prices already include VAT. Disabled: VAT is added at checkout.
+                </small>
+              </div>
+
+              <div class="form-check form-switch mb-2>
                 <input class="form-check-input" type="checkbox" id="showTax" v-model="settings.show_tax" />
                 <label class="form-check-label text-dark" for="showTax">Show Tax on POS and Receipt</label>
               </div>
@@ -129,7 +139,7 @@ const logoFile = ref<File | null>(null)
 const settings = reactive<any>({
   company_name: '', phone: '', address: '', receipt_footer: '',
   tax_rate: 16, cash_enabled: true, mpesa_enabled: true,
-  show_tax: true, show_discount: true, logo_path: null
+  show_tax: true, show_discount: true, tax_inclusive: true, logo_path: null
 })
 
 const loadSettings = async () => {
@@ -164,6 +174,7 @@ const saveSettings = async () => {
     formData.append('mpesa_enabled', settings.mpesa_enabled ? '1' : '0')
     formData.append('show_tax', settings.show_tax ? '1' : '0')
     formData.append('show_discount', settings.show_discount ? '1' : '0')
+    formData.append('tax_inclusive', settings.tax_inclusive ? '1' : '0')
     
     if (logoFile.value) {
       formData.append('logo', logoFile.value)
