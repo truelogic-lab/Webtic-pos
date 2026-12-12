@@ -8,7 +8,7 @@
           <p>View and track orders processed by your business.</p>
         </div>
 
-        <router-link to="/pos/new-order" class="new-order-btn">
+        <router-link to="/pos/neworder" class="new-order-btn">
           <i class="ri-add-line"></i>
           New order
         </router-link>
@@ -87,7 +87,7 @@
           </div>
           <h3>No orders yet</h3>
           <p>Orders created through the Point of Sale will appear here.</p>
-          <router-link to="/pos/new-order" class="empty-action">
+          <router-link to="/pos/neworder" class="empty-action">
             Create your first order
           </router-link>
         </div>

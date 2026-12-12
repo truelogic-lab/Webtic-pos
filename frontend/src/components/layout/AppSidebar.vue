@@ -27,7 +27,7 @@
         </li>
 
         <li class="nav-item">
-          <router-link to="/pos/new-order" class="nav-link" active-class="active">
+          <router-link to="/pos/neworder" class="nav-link" active-class="active">
             <i class="ri-shopping-cart-2-line"></i><span>Point of Sale</span>
           </router-link>
         </li>
@@ -39,7 +39,7 @@
         </li>
 
         <li class="nav-item">
-          <router-link to="/pos/held-orders" class="nav-link" active-class="active">
+          <router-link to="/pos/heldorders" class="nav-link" active-class="active">
             <i class="ri-pause-circle-line"></i><span>Held Orders</span>
           </router-link>
         </li>
@@ -63,7 +63,7 @@
         </li>
 
         <li class="nav-item">
-          <router-link to="/pos/shift-history" class="nav-link" active-class="active">
+          <router-link to="/pos/shifthistory" class="nav-link" active-class="active">
             <i class="ri-history-line"></i><span>Shift History</span>
           </router-link>
         </li>
@@ -72,7 +72,7 @@
           <li class="nav-heading mt-4">STOCK & MENU</li>
 
           <li class="nav-item">
-            <router-link to="/pos/menu" class="nav-link" active-class="active">
+            <router-link to="/pos/menuitems" class="nav-link" active-class="active">
               <i class="ri-restaurant-line"></i><span>Menu Items</span>
             </router-link>
           </li>
@@ -90,7 +90,7 @@
           </li>
 
           <li class="nav-item">
-            <router-link to="/pos/units" class="nav-link" active-class="active">
+            <router-link to="/pos/measurementunits" class="nav-link" active-class="active">
               <i class="ri-scales-3-line"></i><span>Units of Measure</span>
             </router-link>
           </li>
@@ -130,13 +130,13 @@
           </li>
 
           <li class="nav-item">
-            <router-link to="/pos/cash-book" class="nav-link" active-class="active">
+            <router-link to="/pos/cashbook" class="nav-link" active-class="active">
               <i class="ri-safe-2-line"></i><span>Cash In / Cash Out</span>
             </router-link>
           </li>
 
           <li class="nav-item">
-            <router-link to="/pos/cash-flow" class="nav-link" active-class="active">
+            <router-link to="/pos/cashflow" class="nav-link" active-class="active">
               <i class="ri-exchange-funds-line"></i><span>Cash Flow</span>
             </router-link>
           </li>
@@ -148,19 +148,19 @@
           </li>
 
           <li class="nav-item">
-            <router-link to="/pos/daily-report" class="nav-link" active-class="active">
+            <router-link to="/pos/dailyreport" class="nav-link" active-class="active">
               <i class="ri-calendar-check-line"></i><span>Daily Report</span>
             </router-link>
           </li>
 
           <li class="nav-item">
-            <router-link to="/pos/balance-sheet" class="nav-link" active-class="active">
+            <router-link to="/pos/balancesheet" class="nav-link" active-class="active">
               <i class="ri-file-chart-line"></i><span>Balance Sheet</span>
             </router-link>
           </li>
 
           <li class="nav-item">
-            <router-link to="/pos/formulas" class="nav-link" active-class="active">
+            <router-link to="/pos/recipes" class="nav-link" active-class="active">
               <i class="ri-calculator-line"></i><span>Costing Formulas</span>
             </router-link>
           </li>
@@ -174,7 +174,7 @@
           </li>
 
           <li class="nav-item">
-            <router-link to="/pos/audit-log" class="nav-link" active-class="active">
+            <router-link to="/pos/audittrail" class="nav-link" active-class="active">
               <i class="ri-shield-check-line"></i><span>Audit Trail</span>
             </router-link>
           </li>

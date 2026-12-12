@@ -36,7 +36,7 @@
         </div>
         <h2>No held orders</h2>
         <p>Orders placed on hold from the Point of Sale will appear here.</p>
-        <router-link to="/pos/new-order" class="pos-link">
+        <router-link to="/pos/neworder" class="pos-link">
           Open Point of Sale
         </router-link>
       </section>
@@ -154,7 +154,7 @@ const resumeOrder = (order: any) => {
 
   // Cancel the held backend order before returning to the POS.
   api.delete(`/orders/${order.id}/cancel`).then(() => {
-    router.push('/pos/new-order')
+    router.push('/pos/neworder')
   })
 }
 

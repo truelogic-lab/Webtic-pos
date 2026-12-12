@@ -22,7 +22,7 @@
         <i class="ri-wallet-3-line"></i> Manage Shift
       </button>
 
-      <router-link to="/pos/new-order" class="btn btn-primary fw-semibold px-3 d-none d-md-block">
+      <router-link to="/pos/neworder" class="btn btn-primary fw-semibold px-3 d-none d-md-block">
         <i class="ri-shopping-cart-line me-1"></i> New Order
       </router-link>
 

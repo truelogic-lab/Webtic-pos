@@ -286,7 +286,7 @@ const handleAdminLogin = async () => {
     if (user.role === 'admin') {
       router.push('/pos')
     } else {
-      router.push('/pos/new-order')
+      router.push('/pos/neworder')
     }
   } catch (err: any) {
     error.value = err.response?.data?.message || 'Invalid credentials.'
@@ -313,7 +313,7 @@ const handleStaffLogin = async () => {
     localStorage.setItem('webtic_auth', 'true')
     localStorage.setItem('webtic_user', JSON.stringify(user))
 
-    router.push('/pos/new-order')
+    router.push('/pos/neworder')
     window.location.reload()
   } catch (err: any) {
     error.value = err.response?.data?.message || 'Invalid passcode.'
