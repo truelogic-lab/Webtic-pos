@@ -28,6 +28,7 @@ class SettingController extends Controller
             'cash_enabled' => 'sometimes|boolean',
             'show_tax' => 'sometimes|boolean',
             'show_discount' => 'sometimes|boolean',
+            'tax_inclusive' => 'sometimes|boolean',
             'default_discount' => 'sometimes|numeric',
             'logo' => 'nullable|image|max:2048',
         ]);
@@ -48,7 +49,7 @@ class SettingController extends Controller
             $newLogoUploaded = true;
         }
 
-        foreach (['mpesa_enabled', 'cash_enabled', 'show_tax', 'show_discount'] as $bool) {
+        foreach (['mpesa_enabled', 'cash_enabled', 'show_tax', 'show_discount', 'tax_inclusive'] as $bool) {
             if ($request->has($bool)) {
                 $validated[$bool] = filter_var($request->$bool, FILTER_VALIDATE_BOOLEAN);
             }

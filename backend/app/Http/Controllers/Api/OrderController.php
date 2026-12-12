@@ -61,11 +61,13 @@ class OrderController extends Controller
 
         $settings = Setting::first();
         $taxRate = (float) ($settings->tax_rate ?? 16);
+        $taxInclusive = (bool) ($settings->tax_inclusive ?? true);
 
         return DB::transaction(function () use (
             $request,
             $validated,
             $taxRate,
+            $taxInclusive,
             $register,
             $status,
             $discount,
@@ -119,8 +121,18 @@ class OrderController extends Controller
             }
 
             $discountedSubtotal = $subtotal - $discount;
-            $tax = round($discountedSubtotal * ($taxRate / 100), 2);
-            $total = $discountedSubtotal + $tax;
+
+            if ($taxInclusive) {
+                $tax = $taxRate > 0
+                    ? round($discountedSubtotal * ($taxRate / (100 + $taxRate)), 2)
+                    : 0;
+                $total = $discountedSubtotal;
+                $salesRevenue = round($discountedSubtotal - $tax, 2);
+            } else {
+                $tax = round($discountedSubtotal * ($taxRate / 100), 2);
+                $total = $discountedSubtotal + $tax;
+                $salesRevenue = $discountedSubtotal;
+            }
 
             $cashReceived = 0;
             $changeAmount = 0;
@@ -170,6 +182,7 @@ class OrderController extends Controller
                 'discount' => $discount,
                 'tax' => $tax,
                 'tax_rate' => $taxRate,
+                'tax_inclusive' => $taxInclusive,
                 'total' => $total,
                 'payment_method' => $paymentMethod,
                 'mpesa_number' => $validated['mpesa_number'] ?? null,
@@ -233,7 +246,7 @@ class OrderController extends Controller
                     [
                         'account_id' => $accounts['4100']->id,
                         'debit' => 0,
-                        'credit' => round($discountedSubtotal, 2),
+                        'credit' => round($salesRevenue, 2),
                         'description' => 'Sales revenue',
                     ],
                 ];
