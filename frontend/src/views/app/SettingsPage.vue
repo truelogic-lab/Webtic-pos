@@ -75,7 +75,7 @@
                 </small>
               </div>
 
-              <div class="form-check form-switch mb-2>
+              <div class="form-check form-switch mb-2">
                 <input class="form-check-input" type="checkbox" id="showTax" v-model="settings.show_tax" />
                 <label class="form-check-label text-dark" for="showTax">Show Tax on POS and Receipt</label>
               </div>
