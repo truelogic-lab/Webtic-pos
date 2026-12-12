@@ -125,13 +125,17 @@ class PaymentController extends Controller
                 }
             }
 
-            $revenue = round(
+            $discountedSubtotal = round(
                 (float) $order->subtotal - (float) $order->discount,
                 2
             );
 
             $tax = round((float) $order->tax, 2);
             $total = round((float) $order->total, 2);
+
+            $revenue = $order->tax_inclusive
+                ? round($discountedSubtotal - $tax, 2)
+                : $discountedSubtotal;
 
             if ($revenue < 0 || $total <= 0) {
                 throw ValidationException::withMessages([
