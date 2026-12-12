@@ -1,5 +1,5 @@
 <template>
-  <header class="bg-white border-bottom py-3 px-3 px-md-4 d-flex align-items-center justify-content-between sticky-top">
+  <header class="bg-white border-bottom py-3 px-3 px-md-4 d-flex align-items-center justify-content-between sticky-top d-print-none">
     <div class="d-flex align-items-center gap-2 gap-md-3">
       <button class="btn p-2 rounded-3" style="background: #cffafe; color: #0891b2;" @click="$emit('toggleSidebar')">
         <i class="ri-menu-3-line fs-5 fw-bold"></i>
