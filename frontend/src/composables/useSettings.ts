@@ -9,6 +9,7 @@ const state = reactive({
   address: 'Nairobi, Kenya',
   receipt_footer: 'Thank you for dining with us!',
   tax_rate: 16,
+  tax_inclusive: true,
   show_tax: true,
   show_discount: true,
   isLoaded: false
