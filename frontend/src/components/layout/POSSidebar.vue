@@ -50,7 +50,7 @@
 
         <li class="nav-item">
           <router-link
-            to="/pos/new-order"
+            to="/pos/neworder"
             class="sidebar-link"
             active-class="sidebar-active"
           >
@@ -71,7 +71,7 @@
 
         <li class="nav-item">
           <router-link
-            to="/pos/shift-history"
+            to="/pos/shifthistory"
             class="sidebar-link"
             active-class="sidebar-active"
           >
@@ -94,7 +94,7 @@
           </li>
 
           <li class="nav-item">
-            <router-link to="/pos/menu" class="sidebar-link" active-class="sidebar-active">
+            <router-link to="/pos/menuitems" class="sidebar-link" active-class="sidebar-active">
               <i class="ri-restaurant-line"></i>
               <span>Products & Menu</span>
             </router-link>
@@ -115,7 +115,7 @@
           </li>
 
           <li class="nav-item">
-            <router-link to="/pos/units" class="sidebar-link" active-class="sidebar-active">
+            <router-link to="/pos/measurementunits" class="sidebar-link" active-class="sidebar-active">
               <i class="ri-scales-3-line"></i>
               <span>Units & Measurements</span>
             </router-link>
@@ -136,7 +136,7 @@
           </li>
 
           <li class="nav-item">
-            <router-link to="/pos/formulas" class="sidebar-link" active-class="sidebar-active">
+            <router-link to="/pos/recipes" class="sidebar-link" active-class="sidebar-active">
               <i class="ri-book-read-line"></i>
               <span>Calculations & Formulas</span>
             </router-link>
