@@ -135,11 +135,13 @@
                 <p class="eyebrow">REVENUE</p>
                 <h2>Sales over time</h2>
               </div>
-              <span class="panel-period">Last 7 days</span>
+              <span class="panel-period">Last 30 days</span>
             </div>
 
-            <div class="chart-area">
-              <Line :data="chartData" :options="chartOptions" />
+            <div ref="chartScroll" class="chart-scroll">
+              <div class="chart-area">
+                <Line :data="chartData" :options="chartOptions" />
+              </div>
             </div>
           </div>
 
@@ -310,7 +312,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, reactive, onUnmounted } from 'vue'
+import { ref, onMounted, computed, reactive, onUnmounted, nextTick } from 'vue'
 import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler, ArcElement } from 'chart.js'
@@ -322,6 +324,7 @@ const { showAlert } = useAlert()
 const loading = ref(true)
 const stats = ref<any>({})
 const currentRegister = ref<any>(null)
+const chartScroll = ref<HTMLElement | null>(null)
 
 const selectedDate = ref(new Date().toISOString().split('T')[0])
 const dateLabel = ref('Today')
@@ -383,6 +386,10 @@ const fetchStats = async () => {
   try {
     const res = await api.get(`/dashboard?date=${selectedDate.value}`)
     stats.value = res.data
+    await nextTick()
+    if (chartScroll.value) {
+      chartScroll.value.scrollLeft = chartScroll.value.scrollWidth
+    }
   } catch (err) {
     showAlert('Failed to load dashboard data.', 'danger')
   } finally {
@@ -393,7 +400,7 @@ const fetchStats = async () => {
 // Sales Trend Line Chart
 const chartData = computed(() => {
   const data = stats.value.sales_trend || []
-  const labels = data.map((d: any) => new Date(d.date).toLocaleDateString('en-US', { weekday: 'short' }))
+  const labels = data.map((d: any) => new Date(`${d.date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))
   const amounts = data.map((d: any) => parseFloat(d.amount))
 
   return {
@@ -438,7 +445,7 @@ const chartOptions = {
       grid: { borderDash: [5, 5], color: '#e2e8f0' },
       ticks: { color: '#64748b', callback: (value: any) => value >= 1000 ? (value / 1000) + 'k' : value }
     },
-    x: { grid: { display: false }, ticks: { color: '#64748b' } }
+    x: { grid: { display: false }, ticks: { color: '#64748b', autoSkip: false, maxRotation: 0, minRotation: 0 } }
   }
 }
 
@@ -850,8 +857,17 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
+.chart-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
 .chart-area {
   position: relative;
+  width: max(100%, 1050px);
   height: 265px;
 }
 

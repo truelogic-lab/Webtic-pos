@@ -38,14 +38,14 @@ class DashboardController extends Controller
         $lowStock = MenuItem::where('quantity', '>', 0)->where('quantity', '<=', 10)->count();
         $outOfStock = MenuItem::where('quantity', '<=', 0)->orWhere('is_available', false)->count();
 
-        $startDate = $dateObj->copy()->subDays(6)->startOfDay();
+        $startDate = $dateObj->copy()->subDays(29)->startOfDay();
         $endDate = $dateObj->copy()->endOfDay();
         $rawTrend = Order::select(DB::raw('DATE(created_at) as date'), DB::raw('SUM(total) as amount'))
             ->whereBetween('created_at', [$startDate, $endDate])
             ->groupBy('date')->pluck('amount', 'date')->toArray();
 
         $salesTrend = [];
-        for ($i = 6; $i >= 0; $i--) {
+        for ($i = 29; $i >= 0; $i--) {
             $date = $dateObj->copy()->subDays($i)->toDateString();
             $salesTrend[] = ['date' => $date, 'amount' => isset($rawTrend[$date]) ? (float)$rawTrend[$date] : 0];
         }
