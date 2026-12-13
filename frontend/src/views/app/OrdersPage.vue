@@ -87,6 +87,7 @@
                 <td class="amount-cell">
                   KSh {{ parseFloat(order.total).toLocaleString() }}
                 </td>
+                </tr>
                 <tr v-if="expandedOrderId === order.id" :key="'details-' + order.id">
                 <td colspan="5" class="order-details-cell">
                   <div class="order-details">
@@ -130,6 +131,7 @@
                   </div>
                 </td>
               </tr>
+              </template>
             </tbody>
           </table>
         </div>
