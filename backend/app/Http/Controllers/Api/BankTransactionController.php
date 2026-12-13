@@ -66,7 +66,7 @@ class BankTransactionController extends Controller
         $validated = $request->validate([
             'type' => ['nullable', 'in:asset,liability,equity,revenue,expense'],
             'search' => ['nullable', 'string', 'max:100'],
-            'active' => ['nullable', 'boolean'],
+            'active' => ['sometimes', 'boolean'],
         ]);
 
         $query = DB::table('chart_of_accounts as coa')
@@ -81,7 +81,7 @@ class BankTransactionController extends Controller
             $query->where('coa.type', $validated['type']);
         }
 
-        if (isset($validated['active'])) {
+        if (array_key_exists('active', $validated)) {
             $query->where('coa.is_active', $validated['active']);
         }
 
