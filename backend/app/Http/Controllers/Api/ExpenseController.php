@@ -8,14 +8,21 @@ use App\Models\Register;
 use App\Services\Accounting\JournalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ExpenseController extends Controller
 {
     public function index()
     {
-        return Expense::latest()->get();
+        return Expense::query()
+            ->leftJoin('users', 'users.id', '=', 'expenses.created_by')
+            ->select('expenses.*', 'users.name as created_by_name')
+            ->latest('expenses.date')
+            ->latest('expenses.id')
+            ->get();
     }
 
     public function store(Request $request, JournalService $journalService)
@@ -23,70 +30,108 @@ class ExpenseController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'category' => 'required|string|max:255',
-            'amount' => 'required|numeric|min:0.01',
+            'description' => 'nullable|string|max:2000',
+            'amount' => 'required|numeric|min:0.01|max:9999999999',
             'date' => 'required|date',
+            'payment_method' => [
+                'required',
+                Rule::in(['cash', 'mpesa', 'bank']),
+            ],
+            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf,webp|max:5120',
             'icon' => 'nullable|string|max:100',
         ]);
 
-        return DB::transaction(function () use ($validated, $journalService, $request) {
-            $cashAccount = DB::table('financial_accounts')
-                ->where('account_type', 'cash')
-                ->where('is_active', true)
-                ->first();
+        $attachmentPath = null;
 
-            $expenseAccount = DB::table('chart_of_accounts')
-                ->where('code', '6900')
-                ->where('is_active', true)
-                ->first();
+        if ($request->hasFile('attachment')) {
+            $attachmentPath = $request->file('attachment')
+                ->store('expenses', 'public');
+        }
 
-            if (!$cashAccount || !$expenseAccount) {
-                throw ValidationException::withMessages([
-                    'accounting' => 'Configure an active cash account and expense account 6900 before recording expenses.',
+        try {
+            $expense = DB::transaction(function () use (
+                $validated,
+                $journalService,
+                $request,
+                $attachmentPath
+            ) {
+                $financialAccount = DB::table('financial_accounts')
+                    ->where('account_type', $validated['payment_method'])
+                    ->where('is_active', true)
+                    ->first();
+
+                $expenseAccount = DB::table('chart_of_accounts')
+                    ->where('code', '6900')
+                    ->where('is_active', true)
+                    ->first();
+
+                if (!$financialAccount || !$expenseAccount) {
+                    throw ValidationException::withMessages([
+                        'accounting' => 'Configure an active ' .
+                            strtoupper($validated['payment_method']) .
+                            ' financial account and active expense account 6900 before recording this expense.',
+                    ]);
+                }
+
+                $register = null;
+
+                if ($validated['payment_method'] === 'cash') {
+                    $register = Register::where('user_id', $request->user()->id)
+                        ->where('status', 'open')
+                        ->latest()
+                        ->first();
+                }
+
+                $expense = Expense::create([
+                    'title' => $validated['title'],
+                    'category' => $validated['category'],
+                    'description' => $validated['description'] ?? null,
+                    'amount' => $validated['amount'],
+                    'date' => $validated['date'],
+                    'payment_method' => $validated['payment_method'],
+                    'attachment_path' => $attachmentPath,
+                    'created_by' => $request->user()->id,
+                    'icon' => $validated['icon'] ?? 'ri-wallet-line',
+                    'register_id' => $register?->id,
                 ]);
-            }
 
-            $register = Register::where('user_id', $request->user()->id)
-                ->where('status', 'open')
-                ->latest()
-                ->first();
-
-            $expense = Expense::create([
-                'title' => $validated['title'],
-                'category' => $validated['category'],
-                'amount' => $validated['amount'],
-                'date' => $validated['date'],
-                'icon' => $validated['icon'] ?? 'ri-wallet-line',
-                'register_id' => $register?->id,
-            ]);
-
-            $journalService->post([
-                'entry_date' => $validated['date'],
-                'description' => 'Expense: ' . $expense->title,
-                'source_type' => 'expense',
-                'source_id' => $expense->id,
-                'lines' => [
-                    [
-                        'account_id' => $expenseAccount->id,
-                        'debit' => $validated['amount'],
-                        'credit' => 0,
-                        'description' => $expense->category,
+                $journalService->post([
+                    'entry_date' => $validated['date'],
+                    'description' => 'Expense: ' . $expense->title,
+                    'source_type' => 'expense',
+                    'source_id' => $expense->id,
+                    'lines' => [
+                        [
+                            'account_id' => $expenseAccount->id,
+                            'debit' => $validated['amount'],
+                            'credit' => 0,
+                            'description' => $expense->category,
+                        ],
+                        [
+                            'account_id' => $financialAccount->account_id,
+                            'debit' => 0,
+                            'credit' => $validated['amount'],
+                            'description' => strtoupper($validated['payment_method']) . ' paid',
+                        ],
                     ],
-                    [
-                        'account_id' => $cashAccount->account_id,
-                        'debit' => 0,
-                        'credit' => $validated['amount'],
-                        'description' => 'Cash paid',
-                    ],
-                ],
-            ], $request->user()->id);
+                ], $request->user()->id);
+
+                return $expense;
+            });
 
             return response()->json($expense, 201);
-        });
+        } catch (\Throwable $e) {
+            if ($attachmentPath) {
+                Storage::disk('public')->delete($attachmentPath);
+            }
+
+            throw $e;
+        }
     }
 
     public function destroy(Expense $expense)
     {
-        return DB::transaction(function () use ($expense) {
+        $attachmentPath = DB::transaction(function () use ($expense) {
             $expense = Expense::whereKey($expense->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -143,11 +188,18 @@ class ExpenseController extends Controller
                 abort(422, 'This expense has an accounting entry that cannot be safely deleted.');
             }
 
+            $path = $expense->attachment_path;
             $expense->delete();
 
-            return response()->json([
-                'message' => 'Expense deleted and its accounting entry reversed successfully.',
-            ]);
+            return $path;
         });
+
+        if ($attachmentPath) {
+            Storage::disk('public')->delete($attachmentPath);
+        }
+
+        return response()->json([
+            'message' => 'Expense deleted and its accounting entry reversed successfully.',
+        ]);
     }
 }

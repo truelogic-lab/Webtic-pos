@@ -1,130 +1,301 @@
 <template>
-  <div class="bg-light min-vh-100 p-4 p-md-5">
-    <div class="container-fluid" style="max-width: 1100px;">
-      
-      <!-- Header -->
-      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3 d-print-none">
-        <div>
-          <h2 class="fw-bold mb-1">Expenses Tracker</h2>
-          <p class="text-secondary mb-0">Record and monitor your restaurant's spending.</p>
-        </div>
-        <div class="d-flex gap-2 flex-wrap">
-          <button class="btn btn-outline-dark fw-medium" @click="printExpenses">
-            <i class="ri-printer-line me-1"></i> Print
-          </button>
-          <button class="btn btn-outline-success fw-medium" @click="exportCSV">
-            <i class="ri-file-excel-line me-1"></i> Export CSV
-          </button>
-        </div>
+  <div class="expenses-page">
+    <div class="page-header">
+      <div>
+        <h2>Expense Manager</h2>
+        <p>Track and manage your business expenses.</p>
       </div>
 
-      <!-- Add Expense Form -->
-      <div class="bg-white border rounded-3 p-4 mb-4 shadow-sm d-print-none">
-        <h6 class="fw-bold mb-3"><i class="ri-add-circle-line me-2 text-primary"></i>Record New Expense</h6>
-        <form @submit.prevent="saveExpense">
-          <div class="row g-3">
-            
-            <!-- Category Input -->
-            <div class="col-12 col-md-4 position-relative">
-              <label class="form-label fw-semibold small text-secondary">Category</label>
-              <div class="input-group" @click="showDropdown = !showDropdown">
-                <input type="text" class="form-control" v-model="categorySearch" placeholder="Search or create..." @focus="showDropdown = true" />
-                <span class="input-group-text bg-light border-start-0"><i class="ri-arrow-down-s-line text-secondary"></i></span>
-              </div>
-              
-              <!-- Dropdown -->
-              <div v-if="showDropdown" class="position-absolute w-100 bg-white border rounded-3 shadow-lg mt-1 overflow-hidden" style="z-index: 1050; max-height: 200px; overflow-y: auto;">
-                <!-- Option to Create New -->
-                <div v-if="categorySearch && !filteredCategories.includes(categorySearch)" class="px-3 py-2 border-bottom text-primary fw-bold small" style="cursor: pointer; background-color: #f0fdfa;" @click="createCategory(categorySearch)">
-                  <i class="ri-add-circle-line me-1"></i> Create "{{ categorySearch }}"
-                </div>
-                
-                <!-- Existing Categories -->
-                <div v-for="cat in filteredCategories" :key="cat" class="px-3 py-2 border-bottom text-dark small dropdown-hover" style="cursor: pointer;" @mousedown.prevent="selectCategory(cat)">
-                  {{ cat }}
-                </div>
-                
-                <div v-if="filteredCategories.length === 0 && !categorySearch" class="px-3 py-2 text-secondary small">No categories found.</div>
-              </div>
+      <button class="add-button" @click="openExpenseModal">
+        <i class="ri-add-line"></i>
+        Add Expense
+      </button>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <span>Total Expenses</span>
+        <strong>{{ currency }} {{ money(totalExpenses) }}</strong>
+      </div>
+
+      <div class="summary-card">
+        <span>Total Entries</span>
+        <strong>{{ filteredExpenses.length }}</strong>
+      </div>
+
+      <div class="summary-card">
+        <span>Categories</span>
+        <strong>{{ categoryCount }}</strong>
+      </div>
+    </div>
+
+    <div class="filter-panel">
+      <div class="filter-tabs">
+        <button
+          v-for="item in filters"
+          :key="item.value"
+          :class="{ active: dateFilter === item.value }"
+          @click="dateFilter = item.value"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+
+      <input
+        v-if="dateFilter === 'custom'"
+        v-model="customDate"
+        type="date"
+        class="search-input date-filter"
+      />
+
+      <input
+        v-model="search"
+        type="search"
+        class="search-input"
+        placeholder="Search by expense name, category or description..."
+      />
+    </div>
+
+    <div class="records-panel">
+      <div class="records-heading">
+        <div>
+          <h3>Expense Records</h3>
+          <p>Manage and track all your expenses in one place.</p>
+        </div>
+
+        <button class="export-button" @click="exportCSV">
+          <i class="ri-file-download-line"></i>
+          Export
+        </button>
+      </div>
+
+      <div v-if="loading" class="empty-state">
+        Loading expenses...
+      </div>
+
+      <div v-else-if="filteredExpenses.length === 0" class="empty-state">
+        <i class="ri-receipt-line"></i>
+        <strong>No expenses found</strong>
+        <span>Try changing your search or add your first expense.</span>
+      </div>
+
+      <div v-else class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Expense No.</th>
+              <th>Expense name</th>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Created by</th>
+              <th>Receipt</th>
+              <th>Date</th>
+              <th v-if="currentRole === 'admin'">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr v-for="expense in filteredExpenses" :key="expense.id">
+              <td class="expense-number">EXP-{{ expense.id }}</td>
+              <td class="expense-title">{{ expense.title }}</td>
+              <td>
+                <span class="category-tag">{{ expense.category }}</span>
+              </td>
+              <td class="description-cell">
+                {{ expense.description || '—' }}
+              </td>
+              <td class="amount-cell">
+                {{ currency }} {{ money(expense.amount) }}
+              </td>
+              <td>{{ expense.created_by_name || '—' }}</td>
+              <td>
+                <a
+                  v-if="expense.attachment_path"
+                  :href="receiptUrl(expense.attachment_path)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="receipt-link"
+                >
+                  <i class="ri-attachment-2"></i> View
+                </a>
+                <span v-else>—</span>
+              </td>
+              <td>{{ formatDate(expense.date || expense.created_at) }}</td>
+              <td v-if="currentRole === 'admin'">
+                <button
+                  class="delete-button"
+                  title="Delete expense"
+                  @click="openDeleteModal(expense)"
+                >
+                  <i class="ri-delete-bin-line"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div v-if="filteredExpenses.length" class="records-footer">
+        <span>{{ filteredExpenses.length }} expense entries</span>
+        <strong>Total: {{ currency }} {{ money(totalExpenses) }}</strong>
+      </div>
+    </div>
+
+    <!-- Add Expense Modal -->
+    <div
+      v-if="showExpenseModal"
+      class="modal-backdrop"
+      @click.self="closeExpenseModal"
+    >
+      <div class="expense-modal">
+        <div class="modal-header">
+          <h3>Expense</h3>
+          <button class="close-button" @click="closeExpenseModal">×</button>
+        </div>
+
+        <form @submit.prevent="saveExpense(false)">
+          <div class="modal-body">
+            <div class="form-field">
+              <label>Expense name</label>
+              <input
+                v-model.trim="form.title"
+                type="text"
+                placeholder="e.g. Transport for goods, Rent for store"
+                maxlength="255"
+                required
+              />
+              <small>Enter a name that clearly identifies this expense.</small>
             </div>
 
-            <!-- Item Name Input -->
-            <div class="col-12 col-md-4">
-              <label class="form-label fw-semibold small text-secondary">Expense Name</label>
-              <input type="text" class="form-control" v-model="form.title" placeholder="e.g., Staff Lunch" required />
+            <div class="form-field">
+              <label>Category <b>*</b></label>
+              <input
+                v-model.trim="categorySearch"
+                type="text"
+                list="expense-categories"
+                placeholder="e.g. transport, rent"
+                required
+              />
+              <datalist id="expense-categories">
+                <option
+                  v-for="category in savedCategories"
+                  :key="category.id"
+                  :value="category.name"
+                />
+              </datalist>
             </div>
 
-            <!-- Amount Input -->
-            <div class="col-12 col-md-3">
-              <label class="form-label fw-semibold small text-secondary">Amount (KSh)</label>
-              <div class="input-group">
-                <span class="input-group-text bg-light fw-bold">KSh</span>
-                <input type="number" class="form-control fw-bold" v-model.number="form.amount" placeholder="0.00" min="1" required />
-              </div>
+            <div class="form-field">
+              <label>Description</label>
+              <textarea
+                v-model.trim="form.description"
+                rows="2"
+                maxlength="2000"
+                placeholder="Brief description of the expense (optional)"
+              ></textarea>
             </div>
 
-            <!-- Submit Button -->
-            <div class="col-12 col-md-1 d-flex align-items-end">
-              <button type="submit" class="btn btn-primary w-100 fw-bold" :disabled="saving">
-                <i v-if="saving" class="spinner-border spinner-border-sm"></i>
-                <i v-else class="ri-save-line"></i>
+            <div class="form-field">
+              <label>Receipt or document</label>
+              <input
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,.pdf"
+                @change="handleAttachment"
+              />
+              <small v-if="form.attachment">
+                Selected: {{ form.attachment.name }}
+              </small>
+              <small>Maximum file size: 5 MB.</small>
+            </div>
+
+            <div class="form-field">
+              <label>Amount <b>*</b></label>
+              <input
+                v-model.number="form.amount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                placeholder="0.00"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label>Expense date <b>*</b></label>
+              <input v-model="form.date" type="date" required />
+            </div>
+
+            <div class="form-field">
+              <label>Payment method</label>
+              <select v-model="form.payment_method">
+                <option value="cash">Cash</option>
+                <option value="mpesa">M-Pesa</option>
+                <option value="bank">Bank</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="cancel-button"
+              @click="closeExpenseModal"
+            >
+              Cancel
+            </button>
+
+            <div class="footer-actions">
+              <button
+                type="button"
+                class="save-new-button"
+                :disabled="saving"
+                @click="saveExpense(true)"
+              >
+                Save and new
+              </button>
+
+              <button type="submit" class="save-button" :disabled="saving">
+                {{ saving ? 'Saving...' : 'Save' }}
               </button>
             </div>
           </div>
         </form>
       </div>
+    </div>
 
-      <!-- Expenses Ledger Table -->
-      <div class="bg-white border rounded-3 shadow-sm">
-        <div class="table-responsive">
-          <table class="table table-hover mb-0 align-middle">
-            <thead class="bg-light text-secondary small text-uppercase">
-              <tr>
-                <th class="py-3 px-4 border-0 fw-semibold">Date</th>
-                <th class="py-3 border-0 fw-semibold">Category</th>
-                <th class="py-3 border-0 fw-semibold">Expense Name</th>
-                <th class="py-3 border-0 fw-semibold text-end">Amount</th>
-                <th class="py-3 px-4 border-0 fw-semibold text-end">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="exp in expenses" :key="exp.id">
-                <td class="py-3 px-4 text-secondary">{{ new Date(exp.created_at).toLocaleDateString() }}</td>
-                <td class="py-3"><span class="badge rounded-pill bg-light text-dark border">{{ exp.category }}</span></td>
-                <td class="py-3 fw-medium text-dark">{{ exp.title }}</td>
-                <td class="py-3 text-end fw-bold text-danger">- KSh {{ parseFloat(exp.amount).toLocaleString() }}</td>
-                <td class="py-3 px-4 text-end">
-                  <button v-if="currentRole === 'admin'" class="btn btn-sm btn-light text-danger" @click="triggerDelete(exp.id)"><i class="ri-delete-bin-line"></i></button>
-                </td>
-              </tr>
-              <tr v-if="expenses.length === 0">
-                <td colspan="5" class="text-center py-5 text-secondary">No expenses recorded yet.</td>
-              </tr>
-            </tbody>
-            <tfoot class="bg-light">
-              <tr>
-                <td colspan="3" class="py-3 px-4 fw-bold text-dark">Total Spending</td>
-                <td class="py-3 text-end fw-bold text-dark fs-5">KSh {{ grandTotal.toLocaleString() }}</td>
-                <td class="py-3 px-4"></td>
-              </tr>
-            </tfoot>
-          </table>
+    <!-- Delete Confirmation -->
+    <div
+      v-if="showDeleteModal"
+      class="modal-backdrop"
+      @click.self="showDeleteModal = false"
+    >
+      <div class="delete-modal">
+        <div class="modal-header">
+          <h3>Delete expense</h3>
+          <button class="close-button" @click="showDeleteModal = false">×</button>
         </div>
-      </div>
 
-      <!-- Delete Confirmation Modal -->
-      <div v-if="showDeleteModal" class="modal fade show d-block d-print-none" style="background: rgba(15,23,42,0.6); z-index: 1060;" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
-          <div class="modal-content border-0 shadow-lg rounded-4 text-center p-4">
-            <div class="bg-danger bg-opacity-10 text-danger rounded-circle d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
-              <i class="ri-error-warning-line fs-2"></i>
-            </div>
-            <h5 class="fw-bold mb-2">Delete Expense?</h5>
-            <div class="d-flex gap-2 mt-4">
-              <button class="btn btn-light w-100 fw-medium" @click="showDeleteModal = false">Cancel</button>
-              <button class="btn btn-danger w-100 fw-bold" @click="confirmDelete">Delete</button>
-            </div>
-          </div>
+        <div class="delete-body">
+          <p>
+            Delete <strong>{{ selectedExpense?.title }}</strong>?
+          </p>
+          <small>
+            The accounting entry will be reversed. This action cannot be undone.
+          </small>
+        </div>
+
+        <div class="modal-footer">
+          <button class="cancel-button" @click="showDeleteModal = false">
+            Cancel
+          </button>
+          <button
+            class="delete-confirm-button"
+            :disabled="deleting"
+            @click="confirmDelete"
+          >
+            {{ deleting ? 'Deleting...' : 'Delete expense' }}
+          </button>
         </div>
       </div>
     </div>
@@ -132,7 +303,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, reactive, onUnmounted } from 'vue'
+import { ref, computed, reactive, onMounted } from 'vue'
 import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
 import { useAuth } from '../../composables/useAuth'
@@ -141,336 +312,770 @@ const { showAlert } = useAlert()
 const { currentRole } = useAuth()
 
 const expenses = ref<any[]>([])
-const savedCategories = ref<string[]>([])
+const savedCategories = ref<any[]>([])
+const loading = ref(false)
 const saving = ref(false)
+const deleting = ref(false)
 
-const form = reactive({ title: '', category: '', amount: null })
-const showDropdown = ref(false)
-const categorySearch = ref('')
+const search = ref('')
+const dateFilter = ref('all')
+const customDate = ref(new Date().toISOString().slice(0, 10))
+
+const showExpenseModal = ref(false)
 const showDeleteModal = ref(false)
-const deleteId = ref<number | null>(null)
+const selectedExpense = ref<any>(null)
+const categorySearch = ref('')
 
-// Only use categories from DB now
-const filteredCategories = computed(() => {
-  if (!categorySearch.value) return savedCategories.value
-  return savedCategories.value.filter(c => c.toLowerCase().includes(categorySearch.value.toLowerCase()))
+const currency = 'KSh'
+
+const filters = [
+  { label: 'All', value: 'all' },
+  { label: 'Today', value: 'today' },
+  { label: 'Custom', value: 'custom' }
+]
+
+const form = reactive({
+  title: '',
+  category: '',
+  description: '',
+  amount: null as number | null,
+  date: new Date().toISOString().slice(0, 10),
+  payment_method: 'cash',
+  attachment: null as File | null
 })
 
-const grandTotal = computed(() => expenses.value.reduce((sum, e) => sum + parseFloat(e.amount), 0))
+const filteredExpenses = computed(() => {
+  const query = search.value.trim().toLowerCase()
+
+  return expenses.value.filter(expense => {
+    const expenseDate = String(expense.date || expense.created_at || '').slice(0, 10)
+
+    if (dateFilter.value === 'today' &&
+        expenseDate !== new Date().toISOString().slice(0, 10)) {
+      return false
+    }
+
+    if (dateFilter.value === 'custom' && expenseDate !== customDate.value) {
+      return false
+    }
+
+    if (!query) return true
+
+    return [
+      expense.title,
+      expense.category,
+      expense.description,
+      expense.id
+    ].some(value => String(value ?? '').toLowerCase().includes(query))
+  })
+})
+
+const totalExpenses = computed(() =>
+  filteredExpenses.value.reduce(
+    (sum, expense) => sum + Number(expense.amount || 0),
+    0
+  )
+)
+
+const categoryCount = computed(() =>
+  new Set(filteredExpenses.value.map(expense => expense.category).filter(Boolean)).size
+)
+
+const money = (value: number | string) =>
+  Number(value || 0).toLocaleString('en-KE', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })
+
+const formatDate = (value: string) => {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleDateString('en-GB')
+}
+
+const receiptUrl = (path: string) => {
+  const base = String(api.defaults.baseURL || '').replace(/\/api\/?$/, '')
+  return `${base}/storage/${path}`
+}
 
 const fetchData = async () => {
+  loading.value = true
+
   try {
-    const [expRes, catRes] = await Promise.all([
+    const [expenseResponse, categoryResponse] = await Promise.all([
       api.get('/expenses'),
       api.get('/expense-categories')
     ])
-    expenses.value = expRes.data
-    savedCategories.value = catRes.data.map((c: any) => c.name)
-  } catch (err) { showAlert('Failed to load data', 'danger') }
+
+    expenses.value = expenseResponse.data
+    savedCategories.value = categoryResponse.data
+  } catch {
+    showAlert('Unable to load expenses. Please try again.', 'danger')
+  } finally {
+    loading.value = false
+  }
 }
 
-onMounted(() => {
-  fetchData()
-  document.addEventListener('click', handleClickOutside)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
-})
-
-const handleClickOutside = (e: MouseEvent) => {
-  const target = e.target as HTMLElement
-  if (!target.closest('.position-relative')) showDropdown.value = false
+const openExpenseModal = () => {
+  resetForm()
+  showExpenseModal.value = true
 }
 
-const createCategory = async (name: string) => {
-  try {
-    await api.post('/expense-categories', { name })
-    savedCategories.value.push(name)
-    selectCategory(name)
-  } catch (err) { showAlert('Failed to create category', 'danger') }
+const closeExpenseModal = () => {
+  if (saving.value) return
+  showExpenseModal.value = false
 }
 
-const selectCategory = (cat: string) => {
-  form.category = cat
-  categorySearch.value = cat
-  showDropdown.value = false
+const resetForm = () => {
+  form.title = ''
+  form.category = ''
+  form.description = ''
+  form.amount = null
+  form.date = new Date().toISOString().slice(0, 10)
+  form.payment_method = 'cash'
+  form.attachment = null
+  categorySearch.value = ''
 }
 
-const saveExpense = async () => {
-  if (!form.category) {
-    showAlert('Please select or type a category', 'danger')
+const handleAttachment = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0] || null
+
+  if (file && file.size > 5 * 1024 * 1024) {
+    showAlert('The attachment must not exceed 5 MB.', 'danger')
+    input.value = ''
+    form.attachment = null
     return
   }
-  if (!form.amount || form.amount <= 0) {
-    showAlert('Please enter a valid amount', 'danger')
+
+  form.attachment = file
+}
+
+const saveExpense = async (saveAndNew = false) => {
+  const category = categorySearch.value.trim()
+
+  if (!form.title.trim() || !category || !form.amount || form.amount <= 0) {
+    showAlert('Please complete the expense name, category and amount.', 'danger')
     return
   }
 
   saving.value = true
+
   try {
-    await api.post('/expenses', {
-      title: form.title,
-      category: form.category,
-      amount: form.amount,
-      date: new Date().toISOString().split('T')[0],
-      icon: 'ri-receipt-line'
-    })
-    showAlert('Expense recorded successfully', 'success')
-    
-    // Reset form
-    form.title = ''
-    form.category = ''
-    form.amount = null
-    categorySearch.value = ''
-    
-    fetchData()
-  } catch (err) {
-    showAlert('Failed to record expense', 'danger')
+    const data = new FormData()
+    data.append('title', form.title.trim())
+    data.append('category', category)
+    data.append('description', form.description)
+    data.append('amount', String(form.amount))
+    data.append('date', form.date)
+    data.append('payment_method', form.payment_method)
+    data.append('icon', 'ri-receipt-line')
+
+    if (form.attachment) {
+      data.append('attachment', form.attachment)
+    }
+
+    await api.post('/expenses', data)
+
+    showAlert('Expense recorded successfully.', 'success')
+    await fetchData()
+
+    if (saveAndNew) {
+      resetForm()
+    } else {
+      showExpenseModal.value = false
+      resetForm()
+    }
+  } catch (error: any) {
+    const message =
+      error?.response?.data?.message ||
+      error?.response?.data?.errors?.accounting?.[0] ||
+      'Unable to save the expense. Please check the details.'
+
+    showAlert(message, 'danger')
   } finally {
     saving.value = false
   }
 }
 
-const triggerDelete = (id: number) => {
-  deleteId.value = id
+const openDeleteModal = (expense: any) => {
+  selectedExpense.value = expense
   showDeleteModal.value = true
 }
 
 const confirmDelete = async () => {
-  if (!deleteId.value) return
+  if (!selectedExpense.value || deleting.value) return
+
+  deleting.value = true
+
   try {
-    await api.delete(`/expenses/${deleteId.value}`)
-    showAlert('Expense deleted', 'danger')
+    await api.delete(`/expenses/${selectedExpense.value.id}`)
+    showAlert('Expense deleted successfully.', 'success')
     showDeleteModal.value = false
-    deleteId.value = null
-    fetchData()
-  } catch (err) { showAlert('Failed to delete', 'danger') }
+    selectedExpense.value = null
+    await fetchData()
+  } catch (error: any) {
+    showAlert(
+      error?.response?.data?.message || 'Unable to delete this expense.',
+      'danger'
+    )
+  } finally {
+    deleting.value = false
+  }
 }
 
 const exportCSV = () => {
-  if (expenses.value.length === 0) return
-  const headers = ['Date', 'Category', 'Expense Name', 'Amount (KSh)']
-  const rows = expenses.value.map(e => [
-    new Date(e.created_at).toLocaleDateString(),
-    `"${e.category}"`,
-    `"${e.title}"`,
-    parseFloat(e.amount).toFixed(2)
-  ])
-  const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
+  if (!filteredExpenses.value.length) {
+    showAlert('There are no expenses to export.', 'warning')
+    return
+  }
+
+  const headers = [
+    'Expense No.',
+    'Expense name',
+    'Category',
+    'Description',
+    'Amount',
+    'Payment method',
+    'Date'
+  ]
+
+  const escapeCSV = (value: any) =>
+    `"${String(value ?? '').replace(/"/g, '""')}"`
+
+  const rows = filteredExpenses.value.map(expense => [
+    `EXP-${expense.id}`,
+    expense.title,
+    expense.category,
+    expense.description,
+    expense.amount,
+    expense.payment_method,
+    expense.date
+  ].map(escapeCSV).join(','))
+
+  const blob = new Blob(
+    [[headers.join(','), ...rows].join('\n')],
+    { type: 'text/csv;charset=utf-8;' }
+  )
+
   const url = URL.createObjectURL(blob)
-  link.setAttribute('href', url)
-  link.setAttribute('download', `Expenses_Report_${new Date().toISOString().split('T')[0]}.csv`)
-  link.style.visibility = 'hidden'
-  document.body.appendChild(link)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `expenses-${new Date().toISOString().slice(0, 10)}.csv`
   link.click()
-  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
 }
 
-const printExpenses = () => window.print()
+onMounted(fetchData)
 </script>
 
 <style scoped>
-.bg-light.min-vh-100 {
+.expenses-page {
   min-height: 100vh;
-  padding: 28px !important;
-  background: #f7f9fa !important;
-  color: #25343d;
+  padding: 28px;
+  background: #f7f9fa;
+  color: #26343b;
 }
 
-.container-fluid {
-  max-width: 1200px !important;
+.page-header,
+.records-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-h2 {
-  color: #25343d;
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-header h2 {
+  margin: 0 0 5px;
   font-size: 23px;
-  font-weight: 700 !important;
-  letter-spacing: -.5px;
+  font-weight: 700;
 }
 
-h6 {
-  color: #25343d;
-  font-size: 14px;
-}
-
-.text-secondary {
-  color: #849199 !important;
-}
-
-.bg-white {
-  background: #fff !important;
-}
-
-.border {
-  border-color: #e6edef !important;
-}
-
-.rounded-3 {
-  border-radius: 3px !important;
-}
-
-.shadow-sm {
-  box-shadow: none !important;
-}
-
-.bg-white.border.rounded-3.p-4 {
-  border-left: 3px solid #06b6d4 !important;
-}
-
-.text-primary {
-  color: #079bb4 !important;
-}
-
-.form-label {
-  color: #64737b !important;
-  font-size: 11px;
-}
-
-.form-control,
-.input-group-text {
-  min-height: 40px;
-  border: 1px solid #dfe7ea !important;
-  border-radius: 3px !important;
-  font-size: 12px;
-  box-shadow: none !important;
-}
-
-.form-control:focus {
-  border-color: #06b6d4 !important;
-  box-shadow: 0 0 0 2px rgba(6,182,212,.10) !important;
-}
-
-.input-group-text {
-  background: #f7f9fa !important;
-  color: #65747c;
-}
-
-.btn {
-  border-radius: 3px !important;
-  font-size: 12px;
-  font-weight: 600 !important;
-  box-shadow: none !important;
-}
-
-.btn-primary {
-  background: #06a9c4 !important;
-  border-color: #06a9c4 !important;
-}
-
-.btn-primary:hover {
-  background: #078da6 !important;
-  border-color: #078da6 !important;
-}
-
-.btn-outline-success {
-  color: #16865b !important;
-  border-color: #c6e7d7 !important;
-}
-
-.btn-outline-dark {
-  color: #52616a !important;
-  border-color: #dfe7ea !important;
-}
-
-.btn-light {
-  background: #f5f8f9 !important;
-  border-color: #e8edef !important;
-}
-
-.table {
+.page-header p,
+.records-heading p {
   margin: 0;
-  font-size: 12px;
+  color: #849199;
+  font-size: 13px;
 }
 
-.table thead th {
-  background: #f8fafb !important;
-  color: #7c8991 !important;
-  font-size: 10px;
-  font-weight: 700 !important;
-  letter-spacing: .4px;
-  white-space: nowrap;
-}
-
-.table tbody td,
-.table tfoot td {
-  border-color: #edf0f2;
-  white-space: nowrap;
-}
-
-.table tbody tr:hover {
-  background: #fafdfe;
-}
-
-.badge {
-  border-radius: 2px !important;
-  font-size: 10px;
+.add-button,
+.save-button {
+  border: 1px solid #079ba9;
+  border-radius: 5px;
+  background: #079ba9;
+  color: white;
+  padding: 11px 17px;
+  font-size: 13px;
   font-weight: 600;
 }
 
-.text-danger {
-  color: #c34444 !important;
+.add-button:hover,
+.save-button:hover {
+  background: #087f8c;
 }
 
-.text-success {
-  color: #16865b !important;
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
 }
 
-.dropdown-hover:hover {
-  background: #eaf9fb !important;
-  color: #078da6 !important;
+.summary-card {
+  padding: 19px 21px;
+  background: #fff;
+  border: 1px solid #e6edef;
+  border-radius: 5px;
 }
 
-.position-absolute.bg-white {
-  border: 1px solid #e5edef !important;
-  border-radius: 3px !important;
-  box-shadow: 0 8px 22px rgba(20,40,50,.10) !important;
+.summary-card span {
+  display: block;
+  margin-bottom: 9px;
+  color: #849199;
+  font-size: 12px;
 }
 
-.modal-content {
-  border: 1px solid #e5ebee !important;
-  border-radius: 5px !important;
-  box-shadow: 0 12px 35px rgba(20,40,50,.12) !important;
+.summary-card strong {
+  font-size: 21px;
+  font-weight: 700;
 }
 
-.modal-content .rounded-circle {
-  border-radius: 4px !important;
+.filter-panel,
+.records-panel {
+  background: white;
+  border: 1px solid #e6edef;
+  border-radius: 5px;
 }
 
-@media (max-width: 768px) {
-  .bg-light.min-vh-100 {
-    padding: 16px 12px !important;
+.filter-panel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 15px;
+  margin-bottom: 20px;
+}
+
+.filter-tabs {
+  display: flex;
+  gap: 5px;
+}
+
+.filter-tabs button {
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #65747c;
+  font-size: 13px;
+}
+
+.filter-tabs button.active {
+  background: #e8f6f7;
+  color: #078b98;
+  font-weight: 600;
+}
+
+.search-input {
+  min-height: 39px;
+  flex: 1;
+  min-width: 180px;
+  padding: 8px 11px;
+  border: 1px solid #dfe7ea;
+  border-radius: 4px;
+  outline: none;
+  font-size: 13px;
+}
+
+.search-input:focus,
+.form-field input:focus,
+.form-field textarea:focus,
+.form-field select:focus {
+  border-color: #079ba9;
+  outline: none;
+}
+
+.date-filter {
+  flex: 0 1 170px;
+}
+
+.records-heading {
+  padding: 20px;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.records-heading h3 {
+  margin: 0 0 5px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.export-button {
+  padding: 8px 12px;
+  border: 1px solid #dfe7ea;
+  border-radius: 4px;
+  background: white;
+  color: #52616a;
+  font-size: 12px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+th {
+  padding: 13px 15px;
+  background: #f8fafb;
+  color: #7c8991;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+td {
+  padding: 14px 15px;
+  border-top: 1px solid #edf0f2;
+  white-space: nowrap;
+}
+
+tbody tr:hover {
+  background: #fbfdfd;
+}
+
+.expense-number {
+  color: #849199;
+}
+
+.expense-title {
+  color: #26343b;
+  font-weight: 600;
+}
+
+.category-tag {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: #f1f6f7;
+  color: #526d74;
+}
+
+.description-cell {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amount-cell {
+  color: #bd4b4b;
+  font-weight: 700;
+}
+
+.receipt-link {
+  color: #078b98;
+  text-decoration: none;
+}
+
+.delete-button {
+  width: 31px;
+  height: 31px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff1f1;
+  color: #bd4b4b;
+}
+
+.delete-button:hover {
+  background: #ffe1e1;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 16px;
+  color: #849199;
+  text-align: center;
+  font-size: 13px;
+}
+
+.empty-state i {
+  font-size: 30px;
+}
+
+.empty-state strong {
+  color: #34434a;
+  font-size: 15px;
+}
+
+.records-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 15px 20px;
+  border-top: 1px solid #edf0f2;
+  color: #65747c;
+  font-size: 12px;
+}
+
+.records-footer strong {
+  color: #26343b;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20, 29, 34, .52);
+}
+
+.expense-modal,
+.delete-modal {
+  width: 100%;
+  max-width: 635px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, .17);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17px 21px;
+  border-bottom: 1px solid #dceeed;
+  background: #effbfa;
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: #079ba9;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.close-button {
+  border: 0;
+  background: transparent;
+  color: #758087;
+  font-size: 29px;
+  line-height: 1;
+}
+
+.modal-body {
+  padding: 24px 26px;
+}
+
+.form-field {
+  margin-bottom: 21px;
+}
+
+.form-field:last-child {
+  margin-bottom: 0;
+}
+
+.form-field label {
+  display: block;
+  margin-bottom: 8px;
+  color: #737e84;
+  font-size: 13px;
+}
+
+.form-field label b {
+  color: #c34c4c;
+}
+
+.form-field input,
+.form-field textarea,
+.form-field select {
+  display: block;
+  width: 100%;
+  min-height: 49px;
+  padding: 10px 13px;
+  border: 1px solid #dfe4e7;
+  border-radius: 9px;
+  background: white;
+  color: #26343b;
+  font-size: 14px;
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.form-field input[type="file"] {
+  padding: 10px;
+}
+
+.form-field small {
+  display: block;
+  margin-top: 6px;
+  color: #8b969b;
+  font-size: 11px;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 21px;
+  border-top: 1px solid #edf0f2;
+}
+
+.footer-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.cancel-button,
+.save-new-button,
+.delete-confirm-button {
+  min-height: 43px;
+  padding: 9px 16px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cancel-button {
+  border: 0;
+  background: white;
+  color: #b44242;
+}
+
+.save-new-button {
+  border: 1px solid #ccebe9;
+  background: #effaf9;
+  color: #079ba9;
+}
+
+.save-button {
+  min-width: 100px;
+  min-height: 43px;
+  border-radius: 7px;
+}
+
+.save-button:disabled,
+.save-new-button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.delete-modal {
+  max-width: 420px;
+}
+
+.delete-body {
+  padding: 24px;
+}
+
+.delete-body p {
+  margin-bottom: 8px;
+  color: #34434a;
+}
+
+.delete-body small {
+  color: #849199;
+}
+
+.delete-confirm-button {
+  border: 1px solid #bd4545;
+  background: #bd4545;
+  color: white;
+}
+
+@media (max-width: 700px) {
+  .expenses-page {
+    padding: 17px 12px;
   }
 
-  .bg-white.border.rounded-3.p-4 {
-    padding: 16px !important;
+  .page-header {
+    align-items: flex-start;
   }
 
-  .table th,
-  .table td {
-    padding: 13px !important;
-  }
-}
-
-@media print {
-  .bg-light.min-vh-100 {
-    background: white !important;
-    padding: 0 !important;
+  .page-header h2 {
+    font-size: 20px;
   }
 
-  .container-fluid {
-    max-width: 100% !important;
-    padding: 0 !important;
+  .summary-grid {
+    grid-template-columns: 1fr;
+    gap: 9px;
   }
 
-  .d-print-none {
-    display: none !important;
+  .summary-card {
+    padding: 14px 16px;
   }
 
-  .table {
-    font-size: 11px;
+  .summary-card strong {
+    font-size: 19px;
+  }
+
+  .filter-panel {
+    align-items: stretch;
+  }
+
+  .filter-tabs {
+    width: 100%;
+  }
+
+  .filter-tabs button {
+    flex: 1;
+  }
+
+  .search-input,
+  .date-filter {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .records-heading {
+    padding: 15px;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .expense-modal {
+    max-height: calc(100dvh - 20px);
+    border-radius: 12px;
+  }
+
+  .modal-body {
+    padding: 20px;
+  }
+
+  .modal-footer {
+    padding: 13px 15px;
+  }
+
+  .footer-actions {
+    gap: 6px;
+  }
+
+  .save-new-button,
+  .save-button {
+    padding: 9px 10px;
+    font-size: 12px;
   }
 }
 </style>
