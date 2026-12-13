@@ -39,7 +39,8 @@
             </thead>
 
             <tbody>
-              <tr v-for="order in orders" :key="order.id">
+              <template v-for="order in orders" :key="order.id">
+                <tr>
                 <td>
                   <span class="order-reference">{{ order.reference }}</span>
                 </td>
@@ -57,10 +58,20 @@
                 </td>
 
                 <td>
-                  <span class="items-count">
-                    {{ order.items.length }}
-                    {{ order.items.length === 1 ? 'item' : 'items' }}
-                  </span>
+                  <div class="items-cell">
+                    <span class="items-count">
+                      {{ (order.items || []).reduce((sum: number, item: any) => sum + Number(item.quantity || 0), 0) }}
+                      {{ (order.items || []).reduce((sum: number, item: any) => sum + Number(item.quantity || 0), 0) === 1 ? 'item' : 'items' }}
+                    </span>
+                    <button
+                      type="button"
+                      class="details-toggle"
+                      @click="toggleOrder(order.id)"
+                    >
+                      {{ expandedOrderId === order.id ? 'Hide items' : 'View items' }}
+                      <i :class="expandedOrderId === order.id ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i>
+                    </button>
+                  </div>
                 </td>
 
                 <td>
@@ -75,6 +86,48 @@
 
                 <td class="amount-cell">
                   KSh {{ parseFloat(order.total).toLocaleString() }}
+                </td>
+                <tr v-if="expandedOrderId === order.id" :key="'details-' + order.id">
+                <td colspan="5" class="order-details-cell">
+                  <div class="order-details">
+                    <div class="details-heading">
+                      <div>
+                        <strong>Items in this order</strong>
+                        <span>{{ order.reference }}</span>
+                      </div>
+                      <span class="details-item-count">
+                        {{ order.items?.length || 0 }} different products
+                      </span>
+                    </div>
+
+                    <div v-if="order.items?.length" class="detail-items">
+                      <div
+                        v-for="item in order.items"
+                        :key="item.id"
+                        class="detail-item"
+                      >
+                        <div class="detail-product">
+                          <span class="detail-quantity">{{ item.quantity }}×</span>
+                          <div>
+                            <strong>{{ item.menu_item?.name || 'Product' }}</strong>
+                            <small>KSh {{ Number(item.price || 0).toLocaleString() }} each</small>
+                          </div>
+                        </div>
+                        <strong class="detail-line-total">
+                          KSh {{ (Number(item.price || 0) * Number(item.quantity || 0)).toLocaleString() }}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div v-else class="no-order-items">
+                      No product details available for this order.
+                    </div>
+
+                    <div class="details-total">
+                      <span>Order total</span>
+                      <strong>KSh {{ Number(order.total || 0).toLocaleString() }}</strong>
+                    </div>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -107,6 +160,13 @@ import { useAlert } from '../../composables/useAlert'
 
 const { showAlert } = useAlert()
 const orders = ref<any[]>([])
+
+const expandedOrderId = ref<number | null>(null)
+
+const toggleOrder = (id: number) => {
+  expandedOrderId.value = expandedOrderId.value === id ? null : id
+}
+
 
 onMounted(async () => {
   try {
@@ -270,6 +330,136 @@ tbody tr:hover {
   margin-top: 4px;
   color: #94a0a4;
   font-size: 11px;
+}
+
+.items-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.details-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #07869b;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details-toggle:hover {
+  color: #075f6d;
+}
+
+.order-details-cell {
+  padding: 0 !important;
+  background: #f8fafb;
+}
+
+.order-details {
+  padding: 20px 24px 22px;
+  border-bottom: 1px solid #e9eef0;
+}
+
+.details-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.details-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.details-heading strong {
+  color: #26383e;
+  font-size: 13px;
+}
+
+.details-heading span,
+.details-item-count {
+  color: #89969a;
+  font-size: 11px;
+}
+
+.detail-items {
+  max-width: 850px;
+  border-top: 1px solid #e9eef0;
+}
+
+.detail-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e9eef0;
+}
+
+.detail-product {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.detail-quantity {
+  min-width: 35px;
+  color: #303941;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.detail-product > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-product strong {
+  color: #303941;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.detail-product small {
+  color: #89969a;
+  font-size: 11px;
+}
+
+.detail-line-total {
+  color: #26383e;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.details-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 850px;
+  padding-top: 14px;
+  color: #68777c;
+  font-size: 12px;
+}
+
+.details-total strong {
+  color: #26383e;
+  font-size: 14px;
+}
+
+.no-order-items {
+  padding: 15px 0;
+  color: #89969a;
+  font-size: 12px;
 }
 
 .items-count {
