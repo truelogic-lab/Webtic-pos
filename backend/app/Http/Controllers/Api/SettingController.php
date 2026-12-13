@@ -14,6 +14,30 @@ class SettingController extends Controller
         return response()->json($settings);
     }
 
+
+    public function destroyLogo()
+    {
+        $settings = Setting::firstOrCreate([], []);
+        $logoPath = $settings->logo_path;
+
+        if ($logoPath) {
+            $storage = Storage::disk('public');
+
+            if ($storage->exists($logoPath) && !$storage->delete($logoPath)) {
+                return response()->json([
+                    'message' => 'Could not permanently delete the logo file.',
+                ], 500);
+            }
+
+            $settings->update(['logo_path' => null]);
+        }
+
+        return response()->json([
+            'message' => 'Logo permanently deleted.',
+            'logo_path' => null,
+        ]);
+    }
+
     public function update(Request $request)
     {
         $settings = Setting::firstOrCreate([], []);

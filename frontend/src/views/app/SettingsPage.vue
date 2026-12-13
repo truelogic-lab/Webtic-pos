@@ -26,10 +26,21 @@
                 <i v-else class="ri-image-add-line fs-1 text-secondary"></i>
               </div>
               <div>
-                <label class="btn btn-sm btn-light border fw-medium mb-0">
-                  Upload Logo
-                  <input type="file" accept="image/*" @change="handleLogoUpload" hidden />
-                </label>
+                <div class="d-flex justify-content-center gap-2">
+                  <label class="btn btn-sm btn-light border fw-medium mb-0">
+                    Upload Logo
+                    <input type="file" accept="image/*" @change="handleLogoUpload" hidden />
+                  </label>
+                  <button
+                    v-if="settings.logo_path || settings.logo_url || logoFile"
+                    type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    :disabled="deletingLogo"
+                    @click="deleteLogo"
+                  >
+                    {{ deletingLogo ? 'Deleting...' : 'Remove Logo' }}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -134,6 +145,7 @@ const { showAlert } = useAlert()
 const { updateSettings } = useSettings()
 const loading = ref(true)
 const saving = ref(false)
+const deletingLogo = ref(false)
 const logoFile = ref<File | null>(null)
 
 const settings = reactive<any>({
@@ -158,6 +170,26 @@ const handleLogoUpload = (event: Event) => {
   if (target.files && target.files[0]) {
     logoFile.value = target.files[0]
     settings.logo_path = URL.createObjectURL(target.files[0])
+  }
+}
+
+const deleteLogo = async () => {
+  deletingLogo.value = true
+
+  try {
+    const res = await api.delete('/settings/logo')
+    settings.logo_path = null
+    settings.logo_url = null
+    logoFile.value = null
+    updateSettings(res.data)
+    showAlert('Logo permanently deleted.', 'success')
+  } catch (err: any) {
+    showAlert(
+      err.response?.data?.message || 'Failed to delete logo.',
+      'danger'
+    )
+  } finally {
+    deletingLogo.value = false
   }
 }
 

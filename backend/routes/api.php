@@ -144,6 +144,7 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
 
     // System Settings (only admin can change)
     Route::post('/settings', [SettingController::class, 'update']);
+    Route::delete('/settings/logo', [SettingController::class, 'destroyLogo']);
 
     // Delete expenses (only admin)
     Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy']);
