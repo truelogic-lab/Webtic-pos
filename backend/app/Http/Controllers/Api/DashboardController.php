@@ -17,8 +17,15 @@ class DashboardController extends Controller
         $selectedDate = $request->query('date', now()->toDateString());
         $dateObj = Carbon::parse($selectedDate);
 
-        $sales = Order::whereDate('created_at', $selectedDate)->sum('total');
-        $orders = Order::whereDate('created_at', $selectedDate)->count();
+        $sales = Order::whereDate('created_at', $selectedDate)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->sum('total');
+
+        $orders = Order::whereDate('created_at', $selectedDate)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->count();
         $expenses = Expense::whereDate('created_at', $selectedDate)->sum('amount');
         
         $cogs = OrderItem::query()
@@ -33,9 +40,23 @@ class DashboardController extends Controller
         $margin = $sales > 0 ? ($netProfit / $sales) * 100 : 0;
 
         // Payment Breakdown
-        $cashSales = Order::whereDate('created_at', $selectedDate)->where('payment_method', 'cash')->sum('cash_received');
-        $changeGiven = Order::whereDate('created_at', $selectedDate)->where('payment_method', 'cash')->sum('change_amount');
-        $mpesaSales = Order::whereDate('created_at', $selectedDate)->where('payment_method', 'mpesa')->sum('total');
+        $cashSales = Order::whereDate('created_at', $selectedDate)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->where('payment_method', 'cash')
+            ->sum('cash_received');
+
+        $changeGiven = Order::whereDate('created_at', $selectedDate)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->where('payment_method', 'cash')
+            ->sum('change_amount');
+
+        $mpesaSales = Order::whereDate('created_at', $selectedDate)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->where('payment_method', 'mpesa')
+            ->sum('total');
 
         $lowStock = MenuItem::where('quantity', '>', 0)->where('quantity', '<=', 10)->count();
         $outOfStock = MenuItem::where('quantity', '<=', 0)->orWhere('is_available', false)->count();
@@ -44,6 +65,8 @@ class DashboardController extends Controller
         $endDate = $dateObj->copy()->endOfDay();
         $rawTrend = Order::select(DB::raw('DATE(created_at) as date'), DB::raw('SUM(total) as amount'))
             ->whereBetween('created_at', [$startDate, $endDate])
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
             ->groupBy('date')->pluck('amount', 'date')->toArray();
 
         $salesTrend = [];
@@ -52,10 +75,18 @@ class DashboardController extends Controller
             $salesTrend[] = ['date' => $date, 'amount' => isset($rawTrend[$date]) ? (float)$rawTrend[$date] : 0];
         }
 
-        $recentOrders = Order::with('items.menuItem', 'user')->whereDate('created_at', $selectedDate)->latest()->take(5)->get();
+        $recentOrders = Order::with('items.menuItem', 'user')
+            ->whereDate('created_at', $selectedDate)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->latest()
+            ->take(5)
+            ->get();
 
         $topItemsRaw = OrderItem::whereHas('order', function($q) use ($selectedDate) {
-            $q->whereDate('created_at', $selectedDate);
+            $q->whereDate('created_at', $selectedDate)
+              ->where('status', 'completed')
+              ->whereNotNull('paid_at');
         })->select('menu_item_id', DB::raw('SUM(quantity) as total_qty'), DB::raw('SUM(quantity * price) as revenue'))
           ->groupBy('menu_item_id')->orderByDesc('total_qty')->take(5)->with('menuItem')->get();
 
