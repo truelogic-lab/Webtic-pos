@@ -2,8 +2,7 @@
   <main class="kitchen-page">
     <header class="kitchen-header">
       <div>
-        <span class="page-label">RESTAURANT OPERATIONS</span>
-        <h1>Kitchen</h1>
+          <h1>Kitchen</h1>
         <p>Orders waiting to be prepared</p>
       </div>
 
@@ -79,10 +78,6 @@
       </article>
     </section>
 
-    <div class="last-updated" v-if="!loading">
-      <span class="live-indicator"></span>
-      Kitchen orders refresh automatically every 30 seconds
-    </div>
   </main>
 </template>
 

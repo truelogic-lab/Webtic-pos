@@ -155,11 +155,45 @@
 
       <div class="checkout-area">
         <div class="table-field">
-          <label for="order-table">Order type / table</label>
-          <select id="order-table" v-model="tableNumber">
-            <option value="Takeaway">Takeaway (No Table)</option>
-            <option v-for="t in tables" :key="t.id" :value="t.name">{{ t.name }}</option>
-          </select>
+          <label>Order type / table</label>
+          <div class="table-select" :class="{ open: tableDropdownOpen }">
+            <button
+              type="button"
+              class="table-select-trigger"
+              :aria-expanded="tableDropdownOpen"
+              @click="tableDropdownOpen = !tableDropdownOpen"
+            >
+              <span>{{ tableNumber === 'Takeaway' ? 'Takeaway (No Table)' : tableNumber }}</span>
+              <i class="ri-arrow-down-s-line"></i>
+            </button>
+
+            <div v-if="tableDropdownOpen" class="table-select-menu">
+              <button
+                type="button"
+                class="table-option"
+                :class="{ active: tableNumber === 'Takeaway' }"
+                @click="tableNumber = 'Takeaway'; tableDropdownOpen = false"
+              >
+                <span>Takeaway</span>
+                <small>No table</small>
+                <i v-if="tableNumber === 'Takeaway'" class="ri-check-line"></i>
+              </button>
+
+              <button
+                v-for="t in tables"
+                :key="t.id"
+                type="button"
+                class="table-option"
+                :class="{ active: tableNumber === t.name }"
+                @click="tableNumber = t.name; tableDropdownOpen = false"
+              >
+                <span>{{ t.name }}</span>
+                <i v-if="tableNumber === t.name" class="ri-check-line"></i>
+              </button>
+
+              <p v-if="tables.length === 0" class="no-tables">No tables available</p>
+            </div>
+          </div>
         </div>
 
         <div class="totals">
@@ -351,6 +385,7 @@ const showReceipt = ref(false)
 const receipt = ref<any>({})
 const tables = ref<any[]>([])
 const tableNumber = ref('Takeaway')
+const tableDropdownOpen = ref(false)
 
 const showBarcodeScanner = ref(false)
 const barcodeScannerError = ref('')
@@ -905,14 +940,18 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #f1f5f5;
+  padding: 8px;
+  background: #fff;
   color: #91a1a5;
 }
 
 .product-image img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  transform: scale(1.04);
 }
 
 .product-image i {
@@ -1100,14 +1139,16 @@ onUnmounted(() => {
   justify-content: center;
   overflow: hidden;
   border-radius: 4px;
-  background: #f0f5f5;
+  background: #fff;
   color: #8a9a9e;
 }
 
 .cart-item-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  padding: 3px;
+  object-fit: contain;
+  object-position: center;
 }
 
 .cart-item-image i {
@@ -1202,15 +1243,99 @@ onUnmounted(() => {
   font-weight: 600;
 }
 
-.table-field select {
+.table-select {
+  position: relative;
   width: 100%;
-  height: 37px;
-  padding: 0 10px;
+}
+
+.table-select-trigger {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
   border: 1px solid #dfe6e7;
-  border-radius: 4px;
+  border-radius: 5px;
   background: #fff;
   color: #35434a;
   font-size: 12px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.table-select-trigger:hover,
+.table-select.open .table-select-trigger {
+  border-color: #078da2;
+}
+
+.table-select-trigger i {
+  color: #078da2;
+  font-size: 18px;
+}
+
+.table-select-menu {
+  position: absolute;
+  z-index: 100;
+  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
+  max-height: 230px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid #e0e7e8;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(30, 48, 54, .14);
+}
+
+.table-option {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #46545a;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.table-option:hover {
+  background: #f2f8f8;
+}
+
+.table-option.active {
+  background: #edf8f9;
+  color: #087f91;
+  font-weight: 650;
+}
+
+.table-option small {
+  margin-left: auto;
+  color: #899499;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.table-option > i {
+  margin-left: auto;
+  color: #078da2;
+  font-size: 15px;
+}
+
+.no-tables {
+  margin: 0;
+  padding: 12px 10px;
+  color: #899499;
+  font-size: 11px;
 }
 
 .totals {
