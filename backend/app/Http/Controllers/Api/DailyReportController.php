@@ -16,7 +16,10 @@ class DailyReportController extends Controller
         $date = $request->query('date', now()->toDateString());
 
         // 1. Overall Day Totals
-        $orders = Order::whereDate('created_at', $date)->get();
+        $orders = Order::whereDate('created_at', $date)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->get();
         $totalSales = $orders->sum('total');
         $totalOrders = $orders->count();
         
@@ -46,7 +49,9 @@ class DailyReportController extends Controller
 
         // 4. Item Sales Summary
         $itemSales = OrderItem::whereHas('order', function ($q) use ($date) {
-            $q->whereDate('created_at', $date);
+            $q->whereDate('created_at', $date)
+              ->where('status', 'completed')
+              ->whereNotNull('paid_at');
         })->select(
             'menu_item_id',
             DB::raw('SUM(quantity) as total_qty'),
