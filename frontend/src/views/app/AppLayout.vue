@@ -319,12 +319,6 @@ const closingCash = ref<number | null>(null)
 const openingReg = ref(false)
 const closingReg = ref(false)
 
-const formatTime = (dateString: string) => {
-  if (!dateString) return 'Just now'
-  try { return new Date(dateString).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } 
-  catch (e) { return 'Just now' }
-}
-
 const formatCurrency = (value: any) => {
   const num = Number(value)
   if (isNaN(num)) return '0'
