@@ -104,145 +104,11 @@
       <p>New customer QR orders will appear here.</p>
     </section>
 
-    <section class="accepted-section">
-      <div class="section-heading">
-        <div>
-          <h2>Accepted orders</h2>
-          <p>Orders accepted by staff and awaiting cashier checkout.</p>
-        </div>
-        <span class="accepted-count">{{ acceptedOrders.length }} awaiting payment</span>
-      </div>
-
-      <div v-if="acceptedOrders.length" class="orders-grid">
-        <article
-          v-for="order in acceptedOrders"
-          :key="'accepted-' + order.id"
-          class="order-card"
-        >
-          <header class="order-header">
-            <div>
-              <span class="reference">{{ order.reference }}</span>
-              <h2>{{ order.customer_name || 'Customer' }}</h2>
-            </div>
-            <span class="accepted-status">Accepted</span>
-          </header>
-
-          <div class="order-meta">
-            <span>{{ order.table_number || 'Takeaway' }}</span>
-            <span>{{ formatDate(order.created_at) }}</span>
-          </div>
-
-          <div class="items-section">
-            <h3>ORDER ITEMS</h3>
-            <div
-              v-for="item in order.items || []"
-              :key="item.id"
-              class="order-item"
-            >
-              <div>
-                <strong>{{ item.menu_item?.name || 'Menu item' }}</strong>
-                <small>{{ item.quantity }} × KSh {{ money(item.price) }}</small>
-              </div>
-              <strong>KSh {{ money(Number(item.price) * Number(item.quantity)) }}</strong>
-            </div>
-          </div>
-
-          <div class="order-total">
-            <span>Amount due</span>
-            <strong>KSh {{ money(order.total) }}</strong>
-          </div>
-
-          <footer class="order-actions">
-            <button
-              class="accept-button"
-              :disabled="processingId === order.id"
-              @click="checkoutOrderForPayment(order)"
-            >
-              Collect payment
-            </button>
-          </footer>
-        </article>
-      </div>
-
-      <div v-else class="empty-state compact-empty">
-        <p>No accepted orders are awaiting payment.</p>
-      </div>
-    </section>
-
-    <div
-      v-if="checkoutOrder"
-      class="checkout-overlay"
-      @click.self="closeCheckout"
-    >
-      <section class="checkout-dialog">
-        <button class="checkout-close" @click="closeCheckout">×</button>
-        <span class="eyebrow">CASHIER CHECKOUT</span>
-        <h2>{{ checkoutOrder.reference }}</h2>
-        <p>{{ checkoutOrder.customer_name || 'Customer' }}</p>
-
-        <div class="checkout-total">
-          <span>Total to collect</span>
-          <strong>KSh {{ money(checkoutOrder.total) }}</strong>
-        </div>
-
-        <label for="qr-payment-method">Payment method</label>
-        <select id="qr-payment-method" v-model="paymentMethod">
-          <option value="cash">Cash</option>
-          <option value="mpesa">M-Pesa</option>
-        </select>
-
-        <template v-if="paymentMethod === 'cash'">
-          <label for="qr-cash-received">Cash received (KSh)</label>
-          <input
-            id="qr-cash-received"
-            v-model.number="cashReceived"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="Enter amount received"
-          >
-          <div class="change-preview">
-            <span>Change</span>
-            <strong>KSh {{ money(changeAmount) }}</strong>
-          </div>
-        </template>
-
-        <template v-else>
-          <label for="qr-mpesa-number">M-Pesa phone number</label>
-          <input
-            id="qr-mpesa-number"
-            v-model.trim="mpesaNumber"
-            type="tel"
-            maxlength="20"
-            placeholder="e.g. 07XXXXXXXX"
-          >
-          <p class="payment-note">
-            This records the order as awaiting M-Pesa verification.
-            It does not confirm that payment has been received.
-          </p>
-        </template>
-
-        <p v-if="checkoutError" class="checkout-error">{{ checkoutError }}</p>
-
-        <div class="checkout-actions">
-          <button class="reject-button" :disabled="checkoutLoading" @click="closeCheckout">
-            Cancel
-          </button>
-          <button
-            class="accept-button"
-            :disabled="checkoutLoading"
-            @click="submitCheckout"
-          >
-            {{ checkoutLoading ? 'Processing...' : 'Confirm checkout' }}
-          </button>
-        </div>
-      </section>
-    </div>
   </main>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
 import { useRouter } from 'vue-router'
@@ -251,21 +117,10 @@ const { showAlert } = useAlert()
 const router = useRouter()
 
 const orders = ref<any[]>([])
-const acceptedOrders = ref<any[]>([])
-const checkoutOrder = ref<any | null>(null)
-const paymentMethod = ref<'cash' | 'mpesa'>('cash')
-const cashReceived = ref<number | null>(null)
-const mpesaNumber = ref('')
-const checkoutLoading = ref(false)
-const checkoutError = ref('')
 const loading = ref(false)
 const processingId = ref<number | null>(null)
 const errorMessage = ref('')
 
-const changeAmount = computed(() => Math.max(
-  0,
-  Number(cashReceived.value || 0) - Number(checkoutOrder.value?.total || 0)
-))
 
 let refreshInterval: ReturnType<typeof setInterval> | null = null
 
@@ -287,13 +142,8 @@ const fetchOrders = async () => {
   errorMessage.value = ''
 
   try {
-    const [pendingResponse, acceptedResponse] = await Promise.all([
-      api.get('/customer-orders'),
-      api.get('/customer-orders/accepted')
-    ])
-
-    orders.value = Array.isArray(pendingResponse.data) ? pendingResponse.data : []
-    acceptedOrders.value = Array.isArray(acceptedResponse.data) ? acceptedResponse.data : []
+    const response = await api.get('/customer-orders')
+    orders.value = Array.isArray(response.data) ? response.data : []
   } catch (error: any) {
     errorMessage.value =
       error.response?.data?.message || 'Could not load customer orders.'
@@ -334,79 +184,6 @@ const acceptOrder = async (order: any) => {
   }
 }
 
-
-const checkoutOrderForPayment = (order: any) => {
-  checkoutOrder.value = order
-  paymentMethod.value = 'cash'
-  cashReceived.value = null
-  mpesaNumber.value = ''
-  checkoutError.value = ''
-}
-
-const closeCheckout = () => {
-  if (checkoutLoading.value) return
-  checkoutOrder.value = null
-  checkoutError.value = ''
-}
-
-const submitCheckout = async () => {
-  if (!checkoutOrder.value || checkoutLoading.value) return
-
-  checkoutError.value = ''
-
-  if (paymentMethod.value === 'cash') {
-    if (
-      cashReceived.value === null ||
-      !Number.isFinite(Number(cashReceived.value)) ||
-      Number(cashReceived.value) < Number(checkoutOrder.value.total)
-    ) {
-      checkoutError.value = 'Cash received must be at least the order total.'
-      return
-    }
-  }
-
-  if (paymentMethod.value === 'mpesa' && !mpesaNumber.value) {
-    checkoutError.value = 'Enter the M-Pesa phone number.'
-    return
-  }
-
-  const order = checkoutOrder.value
-  const payload: Record<string, any> = {
-    payment_method: paymentMethod.value
-  }
-
-  if (paymentMethod.value === 'cash') {
-    payload.cash_received = Number(cashReceived.value)
-  } else {
-    payload.mpesa_number = mpesaNumber.value
-  }
-
-  checkoutLoading.value = true
-
-  try {
-    const response = await api.post(
-      `/customer-orders/${order.id}/checkout`,
-      payload
-    )
-
-    acceptedOrders.value = acceptedOrders.value.filter(item => item.id !== order.id)
-    checkoutOrder.value = null
-
-    showAlert(
-      response.data?.message || 'Checkout completed.',
-      'success'
-    )
-
-    await fetchOrders()
-  } catch (error: any) {
-    checkoutError.value =
-      error.response?.data?.message ||
-      Object.values(error.response?.data?.errors || {}).flat().join(' ') ||
-      'Checkout failed. The order has not been confirmed.'
-  } finally {
-    checkoutLoading.value = false
-  }
-}
 
 const rejectOrder = async (order: any) => {
   if (processingId.value !== null) return
@@ -713,164 +490,6 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
-
-.accepted-section {
-  max-width: 1300px;
-  margin: 38px auto 0;
-}
-
-.section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 18px;
-}
-
-.section-heading h2 {
-  margin: 0 0 5px;
-  font-size: 19px;
-}
-
-.section-heading p {
-  margin: 0;
-  color: #829096;
-  font-size: 12px;
-}
-
-.accepted-count {
-  color: #087f65;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.accepted-status {
-  padding: 6px 8px;
-  background: #e8f7f1;
-  color: #087f65;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.compact-empty {
-  padding: 25px 15px;
-}
-
-.checkout-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  background: rgba(15, 28, 34, .58);
-}
-
-.checkout-dialog {
-  position: relative;
-  width: 100%;
-  max-width: 430px;
-  padding: 25px;
-  background: white;
-  color: #25343a;
-  box-shadow: 0 18px 55px rgba(0, 0, 0, .2);
-}
-
-.checkout-close {
-  position: absolute;
-  top: 12px;
-  right: 15px;
-  border: 0;
-  background: transparent;
-  color: #52636a;
-  font-size: 25px;
-  cursor: pointer;
-}
-
-.checkout-dialog h2 {
-  margin: 8px 0 4px;
-  font-size: 19px;
-}
-
-.checkout-dialog > p {
-  color: #829096;
-  font-size: 12px;
-}
-
-.checkout-total,
-.change-preview {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 18px 0;
-  padding: 14px;
-  background: #f5f8f8;
-  font-size: 13px;
-}
-
-.checkout-total strong {
-  font-size: 18px;
-}
-
-.checkout-dialog label {
-  display: block;
-  margin: 14px 0 7px;
-  color: #53636a;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.checkout-dialog select,
-.checkout-dialog input {
-  width: 100%;
-  min-height: 43px;
-  padding: 10px 12px;
-  border: 1px solid #dce4e6;
-  border-radius: 0;
-  background: white;
-  color: #25343a;
-  font: inherit;
-  font-size: 13px;
-}
-
-.change-preview {
-  margin-bottom: 5px;
-}
-
-.change-preview strong {
-  color: #087f65;
-}
-
-.payment-note {
-  padding: 10px;
-  background: #fff7e9;
-  color: #8b641f !important;
-  line-height: 1.5;
-}
-
-.checkout-error {
-  padding: 10px;
-  background: #fff1f1;
-  color: #a33c3c !important;
-}
-
-.checkout-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.checkout-actions button {
-  flex: 1;
-  min-height: 42px;
-  cursor: pointer;
-}
-
-.checkout-actions button:disabled {
-  opacity: .6;
-  cursor: wait;
-}
 
 @media (max-width: 650px) {
   .customer-orders-page {
