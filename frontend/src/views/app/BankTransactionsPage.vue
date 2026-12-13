@@ -451,16 +451,110 @@ const validateForm = () => {
   return true
 }
 
-const submitForm = () => {
-  if (!validateForm()) return
-  showAlert('Frontend is ready. Saving will be enabled after backend integration.', 'info')
+const posting = ref(false)
+
+const postForm = async (keepOpen = false) => {
+  if (posting.value || !validateForm()) return
+
+  let endpoint = ''
+  let payload: Record<string, any> = {}
+
+  if (activeForm.value === 'Record sale') {
+    if (form.lines.length !== 1) {
+      showAlert('Record one income line at a time for now.', 'warning')
+      return
+    }
+
+    const line = form.lines[0]
+    endpoint = '/bank-transactions/sales'
+    payload = {
+      entry_date: form.date,
+      reference: form.reference || null,
+      financial_account_id: Number(form.moneyAccount),
+      income_account_id: Number(line.account),
+      amount: Number(line.amount),
+      description: line.description || form.notes || 'Sales income',
+      notes: form.notes || null
+    }
+  } else if (activeForm.value === 'Transfer') {
+    endpoint = '/bank-transactions/transfers'
+    payload = {
+      entry_date: form.date,
+      reference: form.reference || null,
+      financial_account_id: Number(form.fromAccount),
+      destination_financial_account_id: Number(form.toAccount),
+      amount: Number(form.amount),
+      description: form.notes || 'Transfer between financial accounts',
+      notes: form.notes || null
+    }
+  } else if (activeForm.value === 'Owner equity') {
+    endpoint = '/bank-transactions/owner-equity'
+    payload = {
+      entry_date: form.date,
+      reference: form.reference || null,
+      financial_account_id: Number(form.moneyAccount),
+      equity_account_id: Number(form.equityAccount),
+      equity_type: form.equityType,
+      amount: Number(form.amount),
+      description: form.notes || (
+        form.equityType === 'contribution'
+          ? 'Owner capital contribution'
+          : 'Owner drawing'
+      ),
+      notes: [form.owner, form.notes].filter(Boolean).join(' - ') || null
+    }
+  } else if (activeForm.value === 'Journal entry') {
+    endpoint = '/bank-transactions/journal-entries'
+    payload = {
+      entry_date: form.date,
+      reference: form.reference || null,
+      description: form.notes,
+      notes: form.notes,
+      lines: form.lines.map(line => ({
+        account_id: Number(line.account),
+        debit: Number(line.debit) || 0,
+        credit: Number(line.credit) || 0,
+        description: null
+      }))
+    }
+  } else if (activeForm.value === 'Expense') {
+    showAlert('Expense posting needs its dedicated backend integration. It has not been posted.', 'warning')
+    return
+  }
+
+  if (!endpoint) return
+
+  posting.value = true
+
+  try {
+    await api.post(endpoint, payload)
+    showAlert('Transaction posted successfully.', 'success')
+    await loadOverview()
+
+    if (keepOpen) {
+      resetForm()
+    } else {
+      closeForm()
+      resetForm()
+    }
+  } catch (error: any) {
+    const errors = error?.response?.data?.errors
+    const firstError = errors
+      ? Object.values(errors).flat()[0]
+      : null
+
+    showAlert(
+      firstError || error?.response?.data?.message || 'Unable to post transaction.',
+      'danger'
+    )
+  } finally {
+    posting.value = false
+  }
 }
 
-const saveAndNew = () => {
-  if (!validateForm()) return
-  showAlert('The form is ready. Save and New will be connected after backend integration.', 'info')
-  resetForm()
-}
+const submitForm = () => postForm(false)
+
+const saveAndNew = () => postForm(true)
 
 const loadOverview = async () => {
   loading.value = true
