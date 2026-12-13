@@ -1659,4 +1659,30 @@ onUnmounted(() => {
   }
 }
 
+
+/* Transparent dashboard surfaces */
+.shift-section,
+.panel,
+.metrics-grid,
+.payment-card {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.panel,
+.payment-card {
+  border-color: transparent !important;
+}
+
+.metrics-grid {
+  border-left: 0;
+  border-right: 0;
+}
+
+.profit-row.subtotal,
+.net-profit {
+  background: transparent !important;
+  border-radius: 0;
+}
+
 </style>
