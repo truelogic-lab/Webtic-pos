@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CustomerOrderController;
+use App\Http\Controllers\Api\PublicOrderController;
 use App\Http\Controllers\Api\MenuItemController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ExpenseController;
@@ -39,6 +41,16 @@ Route::get('/public-settings', function () {
         ?? response()->json(['company_name' => 'Webtic POS']);
 });
 
+
+// Public QR customer ordering
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/public/order/{token}', [PublicOrderController::class, 'show']);
+});
+
+Route::middleware('throttle:5,1')->group(function () {
+    Route::post('/public/order/{token}', [PublicOrderController::class, 'store']);
+});
+
 /*
 |--------------------------------------------------------------------------
 | AUTHENTICATED ROUTES (Any logged-in user)
@@ -59,6 +71,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders/held', [OrderController::class, 'held']);
     Route::get('/orders/{id}/resume', [OrderController::class, 'resume']);
     Route::delete('/orders/{id}/cancel', [OrderController::class, 'cancelHeld']);
+
+    // Customer QR orders: staff review
+    Route::get('/customer-orders', [CustomerOrderController::class, 'index']);
+    Route::post('/customer-orders/{order}/accept', [CustomerOrderController::class, 'accept']);
+    Route::post('/customer-orders/{order}/reject', [CustomerOrderController::class, 'reject']);
 
     // Kitchen: everyone can see pending orders
     Route::get('/kitchen', [KitchenController::class, 'index']);

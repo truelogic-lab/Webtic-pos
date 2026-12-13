@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -9,17 +10,34 @@ class KitchenController extends Controller
 {
     public function index()
     {
-        // Get all orders that are paid but kitchen hasn't finished
         return Order::with('items.menuItem', 'user')
-            ->where('status', 'completed')
             ->where('kitchen_status', 'pending')
+            ->where(function ($query) {
+                $query->where('status', 'completed')
+                    ->orWhere(function ($qrQuery) {
+                        $qrQuery->where('order_source', 'qr')
+                            ->where('customer_order_status', 'accepted')
+                            ->where('status', 'held');
+                    });
+            })
             ->orderBy('created_at', 'asc')
             ->get();
     }
 
     public function markDone(Order $order)
     {
-        $order->update(['kitchen_status' => 'completed']);
-        return response()->json(['message' => 'Order marked as done']);
+        if ($order->kitchen_status !== 'pending') {
+            return response()->json([
+                'message' => 'This order is no longer pending.',
+            ], 409);
+        }
+
+        $order->update([
+            'kitchen_status' => 'completed',
+        ]);
+
+        return response()->json([
+            'message' => 'Order marked as done',
+        ]);
     }
 }
