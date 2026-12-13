@@ -63,6 +63,11 @@
             :disabled="getAvailableStock(product) === 0"
             @click="addToCart(product)"
           >
+            <svg class="product-edge-animation" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <rect class="product-edge-track" x="1" y="1" width="98" height="98" rx="4" pathLength="1" />
+              <rect class="product-edge-segment" x="1" y="1" width="98" height="98" rx="4" pathLength="1" />
+            </svg>
+
             <div class="product-image">
               <img
                 v-if="product.image_path"
@@ -830,6 +835,53 @@ onUnmounted(() => {
   color: inherit;
   text-align: left;
   transition: border-color .15s, background .15s;
+}
+
+/* Animated border matching the dashboard cash register */
+.product-item {
+  isolation: isolate;
+}
+
+.product-edge-animation {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.product-edge-track,
+.product-edge-segment {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.product-edge-track {
+  stroke: rgba(8, 145, 168, 0.13);
+  stroke-width: 1.2;
+}
+
+.product-edge-segment {
+  stroke: #0891a8;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.22 0.78;
+  filter: drop-shadow(0 0 3px rgba(8, 145, 168, 0.45));
+  animation: product-edge-flow 3s linear infinite;
+}
+
+@keyframes product-edge-flow {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-edge-segment {
+    animation: none;
+  }
 }
 
 .product-item:hover:not(:disabled) {
