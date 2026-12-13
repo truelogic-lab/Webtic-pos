@@ -12,6 +12,11 @@ const state = reactive({
   tax_inclusive: true,
   show_tax: true,
   show_discount: true,
+  receipt_header: '',
+  receipt_show_logo: true,
+  receipt_show_business_info: true,
+  receipt_show_qr: false,
+  receipt_qr_content: '',
   isLoaded: false
 })
 

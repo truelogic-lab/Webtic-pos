@@ -315,9 +315,14 @@
     <div v-if="showReceipt" class="receipt-overlay">
       <div class="receipt-modal">
         <div class="receipt-brand">
+          <img
+            v-if="settings.receipt_show_logo && settings.logo_url"
+            :src="settings.logo_url"
+            class="receipt-logo"
+            alt="Business logo"
+          />
           <h2>{{ settings.company_name }}</h2>
-          <p>{{ settings.address }}</p>
-          <p>{{ settings.phone }}</p>
+          <p v-if="settings.receipt_header" class="receipt-heading">{{ settings.receipt_header }}</p>
         </div>
 
         <div class="receipt-divider"></div>
@@ -348,7 +353,18 @@
           <div v-if="receipt.payment_method === 'cash'"><span>Change</span><strong>KSh {{ receipt.change_amount }}</strong></div>
         </div>
 
-        <p class="receipt-footer">{{ settings.receipt_footer }}</p>
+        <p v-if="settings.receipt_footer" class="receipt-footer">{{ settings.receipt_footer }}</p>
+
+        <div v-if="settings.receipt_show_business_info" class="receipt-business-info">
+          <strong>{{ settings.company_name }}</strong>
+          <span v-if="settings.address">{{ settings.address }}</span>
+          <span v-if="settings.phone">{{ settings.phone }}</span>
+        </div>
+
+        <div v-if="receiptQrImage" class="receipt-qr">
+          <img :src="receiptQrImage" alt="Receipt QR code" />
+          <small>Scan for more information</small>
+        </div>
 
         <div class="receipt-actions">
           <button @click="showReceipt = false">Close</button>
@@ -365,6 +381,7 @@ import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
 import { useSettings } from '../../composables/useSettings'
 import { Html5Qrcode } from 'html5-qrcode'
+import bwipjs from 'bwip-js'
 
 const { showAlert } = useAlert()
 const { settings } = useSettings()
@@ -383,6 +400,30 @@ const loading = ref(false)
 const holding = ref(false)
 const showReceipt = ref(false)
 const receipt = ref<any>({})
+
+const receiptQrImage = computed(() => {
+  if (!settings.receipt_show_qr) return ''
+
+  const content = String(
+    settings.receipt_qr_content || receipt.value.reference || ''
+  ).trim()
+
+  if (!content) return ''
+
+  try {
+    const svg = bwipjs.toSVG({
+      bcid: 'qrcode',
+      text: content,
+      scale: 3,
+      padding: 2
+    })
+
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  } catch (error) {
+    console.error('Receipt QR generation failed:', error)
+    return ''
+  }
+})
 const tables = ref<any[]>([])
 const tableNumber = ref('Takeaway')
 const tableDropdownOpen = ref(false)
@@ -1531,6 +1572,50 @@ onUnmounted(() => {
   background: #fff;
   color: #28363b;
   font-family: 'Courier New', monospace;
+}
+
+.receipt-logo {
+  display: block;
+  max-width: 105px;
+  max-height: 75px;
+  object-fit: contain;
+  margin: 0 auto 10px;
+}
+
+.receipt-heading {
+  margin: 8px 0 0;
+  font-size: 11px;
+}
+
+.receipt-business-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-top: 18px;
+  text-align: center;
+  font-size: 10px;
+  color: #536168;
+}
+
+.receipt-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-top: 14px;
+  text-align: center;
+}
+
+.receipt-qr img {
+  width: 105px;
+  height: 105px;
+  object-fit: contain;
+}
+
+.receipt-qr small {
+  font-size: 9px;
+  color: #77858a;
 }
 
 .receipt-brand {
