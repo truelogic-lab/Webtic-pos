@@ -61,7 +61,14 @@
               </tr>
             </thead>
             <tbody>
-              <tr>
+              <tr v-for="posting in recentPostings" :key="posting.id">
+                <td>{{ posting.entry_date }}</td>
+                <td>{{ posting.reference }}</td>
+                <td>{{ posting.source_type }}</td>
+                <td>{{ posting.notes || posting.description }}</td>
+                <td class="amount">{{ format(Number(posting.amount || 0)) }}</td>
+              </tr>
+              <tr v-if="!recentPostings.length">
                 <td colspan="5" class="empty">
                   <i class="ri-file-list-3-line"></i>
                   <strong>No postings to display</strong>
@@ -289,7 +296,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, onMounted } from 'vue'
+import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
 
 const { showAlert } = useAlert()
@@ -298,11 +306,14 @@ const activeForm = ref('')
 const today = new Date()
 const localDate = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`
 
-const balances = [
-  { name: 'Cash at Hand', amount: '0' },
-  { name: 'Mobile Money', amount: '0' },
-  { name: 'Bank Balance', amount: '0' }
-]
+const balances = ref([
+  { name: 'Cash at Hand', amount: 'KSh 0.00' },
+  { name: 'Mobile Money', amount: 'KSh 0.00' },
+  { name: 'Bank Balance', amount: 'KSh 0.00' }
+])
+
+const recentPostings = ref<any[]>([])
+const loading = ref(false)
 
 const actions = [
   { name: 'Record sale', icon: 'ri-money-dollar-circle-line' },
@@ -418,9 +429,42 @@ const saveAndNew = () => {
   resetForm()
 }
 
-const refresh = () => {
-  showAlert('Live account balances will be connected after the frontend is complete.', 'info')
+const loadOverview = async () => {
+  loading.value = true
+
+  try {
+    const response = await api.get('/bank-transactions/overview')
+    const data = response.data
+
+    balances.value = [
+      {
+        name: 'Cash at Hand',
+        amount: format(Number(data.summary?.cash_at_hand || 0))
+      },
+      {
+        name: 'Mobile Money',
+        amount: format(Number(data.summary?.mobile_money || 0))
+      },
+      {
+        name: 'Bank Balance',
+        amount: format(Number(data.summary?.bank_balance || 0))
+      }
+    ]
+
+    recentPostings.value = data.recent_postings || []
+  } catch (error: any) {
+    showAlert(
+      error?.response?.data?.message || 'Unable to load bank transactions.',
+      'danger'
+    )
+  } finally {
+    loading.value = false
+  }
 }
+
+const refresh = () => loadOverview()
+
+onMounted(loadOverview)
 </script>
 
 <style scoped>
