@@ -59,8 +59,6 @@ class SettingController extends Controller
             'receipt_header' => 'nullable|string|max:500',
             'receipt_show_logo' => 'sometimes|boolean',
             'receipt_show_business_info' => 'sometimes|boolean',
-            'receipt_show_qr' => 'sometimes|boolean',
-            'receipt_qr_content' => 'nullable|string|max:1000',
         ]);
 
         unset($validated['logo']);
@@ -82,7 +80,6 @@ class SettingController extends Controller
         foreach ([
             'mpesa_enabled', 'cash_enabled', 'show_tax', 'show_discount',
             'tax_inclusive', 'receipt_show_logo', 'receipt_show_business_info',
-            'receipt_show_qr'
         ] as $bool) {
             if ($request->has($bool)) {
                 $validated[$bool] = filter_var($request->$bool, FILTER_VALIDATE_BOOLEAN);

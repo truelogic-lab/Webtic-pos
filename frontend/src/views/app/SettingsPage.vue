@@ -86,45 +86,6 @@
                 </small>
               </div>
 
-              <div class="form-check form-switch mb-2">
-                <input class="form-check-input" type="checkbox" id="showTax" v-model="settings.show_tax" />
-                <label class="form-check-label text-dark" for="showTax">Show Tax on POS and Receipt</label>
-              </div>
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" id="showDiscount" v-model="settings.show_discount" />
-                <label class="form-check-label text-dark" for="showDiscount">Enable Discounts on POS</label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Receipt Customization -->
-        <div class="bg-white border rounded-3 p-4 mb-4 shadow-sm">
-          <h5 class="fw-bold mb-4 border-bottom pb-3">Receipt Customization</h5>
-
-          <div class="row g-4">
-            <div class="col-12">
-              <label class="form-label fw-semibold small text-secondary">Receipt Heading</label>
-              <input
-                type="text"
-                class="form-control"
-                v-model="settings.receipt_header"
-                placeholder="Welcome. We appreciate your business."
-              />
-            </div>
-
-            <div class="col-md-6">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" id="receiptLogo" v-model="settings.receipt_show_logo" />
-                <label class="form-check-label" for="receiptLogo">Print business logo</label>
-              </div>
-            </div>
-
-            <div class="col-md-6">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" id="receiptBusiness" v-model="settings.receipt_show_business_info" />
-                <label class="form-check-label" for="receiptBusiness">Print business contact details</label>
-              </div>
             </div>
 
             <div class="col-12">
@@ -245,7 +206,6 @@ const settings = reactive<any>({
   tax_rate: 16, cash_enabled: true, mpesa_enabled: true,
   show_tax: true, show_discount: true, tax_inclusive: true, logo_path: null,
   receipt_header: '', receipt_show_logo: true, receipt_show_business_info: true,
-  receipt_show_qr: false, receipt_qr_content: ''
 })
 
 const loadSettings = async () => {
@@ -304,8 +264,6 @@ const saveSettings = async () => {
     formData.append('receipt_header', settings.receipt_header || '')
     formData.append('receipt_show_logo', settings.receipt_show_logo ? '1' : '0')
     formData.append('receipt_show_business_info', settings.receipt_show_business_info ? '1' : '0')
-    formData.append('receipt_show_qr', settings.receipt_show_qr ? '1' : '0')
-    formData.append('receipt_qr_content', settings.receipt_qr_content || '')
     
     if (logoFile.value) {
       formData.append('logo', logoFile.value)

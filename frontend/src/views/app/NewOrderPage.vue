@@ -365,11 +365,6 @@
           <span v-if="settings.phone">{{ settings.phone }}</span>
         </div>
 
-        <div v-if="receiptQrImage" class="receipt-qr">
-          <img :src="receiptQrImage" alt="Receipt QR code" />
-          <small>Scan for more information</small>
-        </div>
-
         <div v-if="receiptOrderQrImage" class="receipt-qr">
           <img :src="receiptOrderQrImage" alt="Customer ordering QR code" />
           <strong>Order again by scanning</strong>
@@ -416,32 +411,8 @@ const receipt = ref<any>({})
 const customerOrder = ref<any | null>(null)
 const orderQrToken = ref('')
 
-const receiptQrImage = computed(() => {
-  if (!settings.receipt_show_qr) return ''
-
-  const content = String(
-    settings.receipt_qr_content || receipt.value.reference || ''
-  ).trim()
-
-  if (!content) return ''
-
-  try {
-    const svg = bwipjs.toSVG({
-      bcid: 'qrcode',
-      text: content,
-      scale: 3,
-      padding: 2
-    })
-
-    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-  } catch (error) {
-    console.error('Receipt QR generation failed:', error)
-    return ''
-  }
-})
-
 const receiptOrderQrImage = computed(() => {
-  if (!settings.receipt_show_qr || !orderQrToken.value) return ''
+  if (!orderQrToken.value) return ''
 
   const url = `${window.location.origin}/order/${orderQrToken.value}`
 
