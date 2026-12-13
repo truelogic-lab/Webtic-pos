@@ -26,12 +26,12 @@
           </router-link>
         </li>
 
-        <li class="nav-item">
+        <li v-if="currentRole === 'admin'" class="nav-item">
   <router-link to="/pos/reports" class="nav-link" active-class="active">
     <i class="ri-bar-chart-box-line"></i><span>Reports</span>
   </router-link>
 </li>
-<li class="nav-item">
+<li v-if="currentRole === 'admin'" class="nav-item">
   <router-link to="/pos/cash-management" class="nav-link" active-class="active">
     <i class="ri-exchange-funds-line"></i><span>Cash Management</span>
   </router-link>
