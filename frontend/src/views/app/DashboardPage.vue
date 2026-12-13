@@ -124,6 +124,12 @@
               <strong>{{ stats.today_orders }}</strong>
               <span class="metric-note">Orders recorded</span>
             </div>
+
+            <div class="metric">
+              <span class="metric-label">Average order</span>
+              <strong>KSh {{ averageOrderValue.toLocaleString('en-KE', { maximumFractionDigits: 2 }) }}</strong>
+              <span class="metric-note">Sales per order</span>
+            </div>
           </div>
         </section>
 
@@ -178,6 +184,34 @@
             <div class="net-profit">
               <span>Net profit</span>
               <strong>KSh {{ stats.today_profit?.toLocaleString() }}</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- Payment performance -->
+        <section class="payment-section">
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="eyebrow">PAYMENT PERFORMANCE</p>
+              <h2>How customers paid</h2>
+            </div>
+            <span class="panel-period">{{ dateLabel }}</span>
+          </div>
+
+          <div class="payment-grid">
+            <div class="payment-card">
+              <div class="payment-icon cash-icon"><i class="ri-money-dollar-circle-line"></i></div>
+              <div>
+                <span>Cash payments</span>
+                <strong>KSh {{ Number(stats.cash_sales || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong>
+              </div>
+            </div>
+            <div class="payment-card">
+              <div class="payment-icon mpesa-icon"><i class="ri-smartphone-line"></i></div>
+              <div>
+                <span>M-Pesa payments</span>
+                <strong>KSh {{ Number(stats.mpesa_sales || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong>
+              </div>
             </div>
           </div>
         </section>
@@ -329,6 +363,11 @@ const chartScroll = ref<HTMLElement | null>(null)
 const selectedDate = ref(new Date().toISOString().split('T')[0])
 const dateLabel = ref('Today')
 const showDateDropdown = ref(false)
+
+const averageOrderValue = computed(() => {
+  const orders = Number(stats.value.today_orders || 0)
+  return orders > 0 ? Number(stats.value.today_sales || 0) / orders : 0
+})
 
 const calc = reactive({ buyingPrice: 0, sellingPrice: 0, quantity: 0, expenses: 0 })
 
@@ -1304,4 +1343,318 @@ onUnmounted(() => {
     height: 250px;
   }
 }
+
+/* Dashboard visual refinement */
+.dashboard {
+  background: #f5f7fa;
+  color: #17212b;
+  padding-top: 28px;
+}
+
+.dashboard-inner {
+  max-width: 1480px;
+}
+
+.page-header {
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.page-header h1 {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: #17212b;
+}
+
+.eyebrow {
+  color: #7b8794;
+  font-size: 10px;
+  letter-spacing: 1.25px;
+}
+
+.page-date {
+  color: #788695;
+}
+
+.dashboard-content {
+  gap: 25px;
+}
+
+.shift-section {
+  padding: 22px 24px;
+  border: 1px solid #e7ebf0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.shift-content {
+  margin-top: 16px;
+}
+
+.shift-amount {
+  color: #087f8c;
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.overview-section {
+  margin-top: 0;
+}
+
+.compact-heading {
+  margin-bottom: 14px;
+}
+
+.metrics-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid #e7ebf0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.metric,
+.metric + .metric {
+  min-width: 0;
+  padding: 20px 18px;
+  border: 0;
+}
+
+.metric + .metric {
+  border-left: 1px solid #edf0f4;
+}
+
+.metric-label {
+  color: #738091;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.metric strong {
+  color: #17212b;
+  font-size: clamp(17px, 1.7vw, 22px);
+  font-weight: 700;
+  letter-spacing: -.6px;
+}
+
+.metric-note {
+  color: #98a2ae;
+}
+
+.performance-grid,
+.bottom-grid {
+  gap: 18px;
+}
+
+.panel {
+  padding: 22px;
+  border: 1px solid #e7ebf0;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(20, 35, 50, .025);
+}
+
+.panel-heading {
+  margin-bottom: 22px;
+}
+
+.panel-heading h2,
+.section-heading h2 {
+  color: #202b36;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.panel-period {
+  padding: 6px 10px;
+  border: 1px solid #e8edf2;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #687687;
+  font-size: 11px;
+}
+
+.chart-scroll {
+  scrollbar-color: #cbd5df #f3f5f7;
+}
+
+.chart-area {
+  min-width: 1050px;
+  height: 290px;
+}
+
+.profit-row {
+  padding: 15px 0;
+}
+
+.profit-row span {
+  color: #687687;
+}
+
+.profit-row.subtotal {
+  border-radius: 7px;
+  background: #f5f8fa;
+}
+
+.net-profit {
+  margin-top: 18px;
+  padding: 15px;
+  border-radius: 8px;
+  background: #eff8f4;
+}
+
+.net-profit strong {
+  color: #168052;
+}
+
+.payment-section {
+  min-width: 0;
+}
+
+.payment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.payment-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+  padding: 21px 22px;
+  border: 1px solid #e7ebf0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.payment-icon {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 21px;
+}
+
+.cash-icon {
+  background: #edf7f1;
+  color: #23845b;
+}
+
+.mpesa-icon {
+  background: #eef5ff;
+  color: #2866b2;
+}
+
+.payment-card > div:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.payment-card span {
+  color: #738091;
+  font-size: 12px;
+}
+
+.payment-card strong {
+  overflow-wrap: anywhere;
+  color: #17212b;
+  font-size: 21px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.calculator-panel {
+  border-radius: 12px;
+}
+
+.field input {
+  min-height: 42px;
+  border-radius: 7px;
+  border-color: #dfe5ec;
+}
+
+.business-alert {
+  border-radius: 7px;
+}
+
+.recent-order {
+  padding: 14px 0;
+}
+
+.recent-order > div strong {
+  color: #263442;
+}
+
+.date-button,
+.refresh-button {
+  min-height: 42px;
+  border-radius: 7px;
+}
+
+.date-button {
+  border-color: #dfe5ec;
+}
+
+.refresh-button {
+  background: #087f8c;
+  border-color: #087f8c;
+}
+
+.refresh-button:hover {
+  background: #066d78;
+  border-color: #066d78;
+}
+
+@media (max-width: 1000px) {
+  .metrics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard {
+    padding: 20px 15px 32px;
+  }
+
+  .shift-section {
+    padding: 18px;
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metric,
+  .metric + .metric {
+    padding: 16px 13px;
+  }
+
+  .metric:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .metric:nth-child(n+3) {
+    border-top: 1px solid #edf0f4;
+  }
+
+  .payment-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .payment-card {
+    padding: 17px;
+  }
+
+  .chart-area {
+    height: 250px;
+  }
+}
+
 </style>
