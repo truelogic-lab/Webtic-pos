@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\RestaurantTableController;
 use App\Http\Controllers\Api\BalanceSheetController;
 use App\Http\Controllers\Api\FinancialAccountController;
 use App\Http\Controllers\Api\JournalEntryController;
+use App\Http\Controllers\Api\BankTransactionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -130,6 +131,16 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::put('/financial-accounts/{id}', [FinancialAccountController::class, 'update']);
     Route::delete('/financial-accounts/{id}', [FinancialAccountController::class, 'destroy']);
     Route::post('/financial-accounts/{id}/deactivate', [FinancialAccountController::class, 'deactivate']);
+
+    // Bank Transactions
+    Route::get('/bank-transactions/overview', [BankTransactionController::class, 'overview']);
+    Route::get('/chart-of-accounts', [BankTransactionController::class, 'chartOfAccounts']);
+    Route::get('/daily-journal', [BankTransactionController::class, 'dailyJournal']);
+
+    Route::post('/bank-transactions/sales', [BankTransactionController::class, 'postSale']);
+    Route::post('/bank-transactions/transfers', [BankTransactionController::class, 'transfer']);
+    Route::post('/bank-transactions/owner-equity', [BankTransactionController::class, 'ownerEquity']);
+    Route::post('/bank-transactions/journal-entries', [BankTransactionController::class, 'manualJournal']);
 
     Route::get('/journal-entries', [JournalEntryController::class, 'index']);
     Route::get('/journal-entries/{id}', [JournalEntryController::class, 'show']);
