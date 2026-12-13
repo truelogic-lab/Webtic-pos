@@ -15,6 +15,7 @@ import AppLayout from '../views/app/AppLayout.vue'
 import DashboardPage from '../views/app/DashboardPage.vue'
 import NewOrderPage from '../views/app/NewOrderPage.vue'
 import OrdersPage from '../views/app/OrdersPage.vue'
+import CustomerOrdersPage from '../views/app/CustomerOrdersPage.vue'
 import MenuItemsPage from '../views/app/MenuItemsPage.vue'
 import ReportsPage from '../views/app/ReportsPage.vue'
 import StaffPage from '../views/app/StaffPage.vue'
@@ -69,6 +70,7 @@ const router = createRouter({
         { path: 'cashbook', alias: '/pos/cash-book', name: 'cash-book', component: CashBookPage, meta: { role: 'admin' } },
         { path: 'dailyreport', alias: '/pos/daily-report', name: 'daily-report', component: DailyReportPage, meta: { role: 'admin' } },
         { path: 'orders', name: 'orders', component: OrdersPage, meta: { role: 'admin' } },
+        { path: 'customer-orders', name: 'customer-orders', component: CustomerOrdersPage },
         { path: 'menuitems', alias: '/pos/menu', name: 'menu', component: MenuItemsPage, meta: { role: 'admin' } },
         { path: 'inventory', name: 'inventory', component: InventoryPage, meta: { role: 'admin' } },
         { path: 'tables', name: 'tables', component: TablesPage, meta: { role: 'admin' } },

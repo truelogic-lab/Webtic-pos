@@ -39,6 +39,12 @@
         </li>
 
         <li class="nav-item">
+          <router-link to="/pos/customer-orders" class="nav-link" active-class="active">
+            <i class="ri-qr-code-line"></i><span>Customer Orders</span>
+          </router-link>
+        </li>
+
+        <li class="nav-item">
           <router-link to="/pos/heldorders" class="nav-link" active-class="active">
             <i class="ri-pause-circle-line"></i><span>Held Orders</span>
           </router-link>
