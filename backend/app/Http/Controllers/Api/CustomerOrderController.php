@@ -98,7 +98,13 @@ class CustomerOrderController extends Controller
         $validated = $request->validate([
             'payment_method' => 'required|in:cash,mpesa',
             'cash_received' => 'required_if:payment_method,cash|nullable|numeric|min:0',
-            'mpesa_number' => 'required_if:payment_method,mpesa|nullable|string|max:20',
+            'mpesa_number' => [
+                'required_if:payment_method,mpesa',
+                'nullable',
+                'string',
+                'max:20',
+                'regex:/^(?:\\+?254|0)?[17]\\d{8}$/',
+            ],
         ]);
 
         return DB::transaction(function () use (
@@ -157,7 +163,13 @@ class CustomerOrderController extends Controller
             foreach ($items as $item) {
                 $product = $products->get($item->menu_item_id);
 
-                if (!$product || $product->quantity < $item->quantity) {
+                if (!$product || !$product->is_available) {
+                    throw ValidationException::withMessages([
+                        'availability' => 'One of the ordered products is no longer available. Please review the order.',
+                    ]);
+                }
+
+                if ($product->quantity < $item->quantity) {
                     throw ValidationException::withMessages([
                         'stock' => 'Insufficient stock for '
                             . ($product->name ?? 'one of the ordered products')
