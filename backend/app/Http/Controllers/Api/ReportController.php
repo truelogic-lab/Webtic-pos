@@ -17,8 +17,15 @@ class ReportController extends Controller
         $endDate = $request->query('end_date', now()->toDateString());
 
         // 1. Core Financials
-        $sales = (float) Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])->sum('total');
-        $orders = Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])->count();
+        $sales = (float) Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->sum('total');
+
+        $orders = Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->count();
         
         $cogs = (float) OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
@@ -32,8 +39,17 @@ class ReportController extends Controller
         $netProfit = $grossProfit - $expenses;
 
         // 2. Cash Details
-        $cashReceived = (float) Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])->sum('cash_received');
-        $changeGiven = (float) Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])->sum('change_amount');
+        $cashReceived = (float) Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->where('payment_method', 'cash')
+            ->sum('cash_received');
+
+        $changeGiven = (float) Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->where('payment_method', 'cash')
+            ->sum('change_amount');
         $netCash = $cashReceived - $changeGiven;
 
         // 3. Expense Breakdown
@@ -42,6 +58,8 @@ class ReportController extends Controller
 
         // 4. Staff Performance
         $staffSales = Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
             ->select('user_id', DB::raw('SUM(total) as revenue'), DB::raw('COUNT(*) as order_count'))
             ->groupBy('user_id')->with('user')->get();
 
