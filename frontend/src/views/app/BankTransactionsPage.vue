@@ -10,48 +10,34 @@
       </header>
 
       <div class="toolbar">
-        <select v-model="selectedBranch" aria-label="Select branch">
+        <select v-model="branch" aria-label="Branch">
           <option value="all">All branches</option>
           <option value="main">Main Branch</option>
         </select>
-
-        <button type="button" class="refresh-button" @click="refresh">
-          <i class="ri-refresh-line"></i>
-          Refresh
+        <button class="refresh-button" @click="refresh">
+          <i class="ri-refresh-line"></i> Refresh
         </button>
       </div>
 
-      <section class="balance-list">
-        <article class="balance-card">
-          <span>Cash at Hand</span>
-          <strong>0</strong>
-        </article>
-
-        <article class="balance-card">
-          <span>Mobile Money</span>
-          <strong>0</strong>
-        </article>
-
-        <article class="balance-card">
-          <span>Bank Balance</span>
-          <strong>0</strong>
+      <section class="balances">
+        <article v-for="account in balances" :key="account.name" class="balance-card">
+          <span>{{ account.name }}</span>
+          <strong>{{ account.amount }}</strong>
         </article>
       </section>
 
       <section class="post-card">
         <h3>Post</h3>
-
         <div class="post-actions">
           <button
             v-for="action in actions"
-            :key="action.title"
-            type="button"
+            :key="action.name"
             class="post-action"
-            :class="{ 'primary-action': action.primary }"
-            @click="openAction(action.title)"
+            :class="{ primary: action.name === 'Record sale' }"
+            @click="openForm(action.name)"
           >
             <i :class="action.icon"></i>
-            <span>{{ action.title }}</span>
+            {{ action.name }}
           </button>
         </div>
       </section>
@@ -60,11 +46,10 @@
         <div class="recent-heading">
           <div>
             <h3>Recent postings</h3>
-            <p>Latest financial transactions and journal entries.</p>
+            <p>Review your latest financial journal entries.</p>
           </div>
         </div>
-
-        <div class="table-container">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -72,17 +57,15 @@
                 <th>Journal no.</th>
                 <th>Type</th>
                 <th>Notes</th>
-                <th class="amount-column">Amount</th>
+                <th class="amount">Amount</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td colspan="5" class="empty-cell">
-                  <div class="empty-state">
-                    <i class="ri-file-list-3-line"></i>
-                    <strong>No postings to display</strong>
-                    <span>Recent transactions will appear here.</span>
-                  </div>
+                <td colspan="5" class="empty">
+                  <i class="ri-file-list-3-line"></i>
+                  <strong>No postings to display</strong>
+                  <span>Journal entries will appear here.</span>
                 </td>
               </tr>
             </tbody>
@@ -90,383 +73,432 @@
         </div>
       </section>
     </div>
+
+    <!-- Transaction modal -->
+    <div v-if="activeForm" class="modal-backdrop" @click.self="closeForm">
+      <section class="transaction-modal">
+        <header class="modal-header">
+          <h3>{{ modalTitle }}</h3>
+          <button class="close-button" @click="closeForm">×</button>
+        </header>
+
+        <form class="modal-body" @submit.prevent="submitForm">
+          <template v-if="activeForm === 'Record sale'">
+            <label>Receive into
+              <select v-model="form.moneyAccount" required>
+                <option value="">Select account</option>
+                <option>Cash at Hand</option>
+                <option>Mobile Money</option>
+                <option>Bank</option>
+              </select>
+            </label>
+            <label>Sale date
+              <input v-model="form.date" type="date" required>
+            </label>
+            <label>Ref no.
+              <input v-model="form.reference" placeholder="Reference number">
+            </label>
+            <div class="line-heading">
+              <strong>Income</strong>
+              <span>Income account · Description · Amount</span>
+            </div>
+            <div v-for="(line, index) in form.lines" :key="index" class="journal-line">
+              <select v-model="line.account">
+                <option value="">Income account</option>
+                <option>4100 — Sales Revenue</option>
+                <option>4200 — Other Income</option>
+              </select>
+              <input v-model="line.description" placeholder="Description">
+              <input v-model="line.amount" type="number" min="0" step="0.01" placeholder="Amount">
+              <button v-if="form.lines.length > 1" type="button" class="remove-line" @click="removeLine(index)">×</button>
+            </div>
+            <button type="button" class="add-line" @click="addLine">＋ Add line</button>
+          </template>
+
+          <template v-else-if="activeForm === 'Expense'">
+            <label>Pay from
+              <select v-model="form.moneyAccount" required>
+                <option value="">Select account</option>
+                <option>Cash at Hand</option>
+                <option>Mobile Money</option>
+                <option>Bank</option>
+              </select>
+            </label>
+            <label>Expense date
+              <input v-model="form.date" type="date" required>
+            </label>
+            <label>Ref no.
+              <input v-model="form.reference" placeholder="Reference number">
+            </label>
+            <div class="line-heading">
+              <strong>Expenses</strong>
+              <span>Expense account · Description · Amount</span>
+            </div>
+            <div v-for="(line, index) in form.lines" :key="index" class="journal-line">
+              <select v-model="line.account">
+                <option value="">Expense account</option>
+                <option>6100 — Rent Expense</option>
+                <option>6200 — Utilities</option>
+                <option>6300 — Salaries</option>
+                <option>6900 — Other Expenses</option>
+              </select>
+              <input v-model="line.description" placeholder="Description">
+              <input v-model="line.amount" type="number" min="0" step="0.01" placeholder="Amount">
+              <button v-if="form.lines.length > 1" type="button" class="remove-line" @click="removeLine(index)">×</button>
+            </div>
+            <button type="button" class="add-line" @click="addLine">＋ Add line</button>
+          </template>
+
+          <template v-else-if="activeForm === 'Transfer'">
+            <div class="notice">
+              A transfer moves money between two accounts. It is not income or an expense, so profit and loss does not change.
+            </div>
+            <label>Transfer date
+              <input v-model="form.date" type="date" required>
+            </label>
+            <label>Amount
+              <input v-model="form.amount" type="number" min="0.01" step="0.01" required>
+            </label>
+            <label>Ref no.
+              <input v-model="form.reference" placeholder="Reference number">
+            </label>
+            <label>From
+              <select v-model="form.fromAccount" required>
+                <option value="">Money account</option>
+                <option>Cash at Hand</option>
+                <option>Mobile Money</option>
+                <option>Bank</option>
+              </select>
+            </label>
+            <label>To
+              <select v-model="form.toAccount" required>
+                <option value="">Money account</option>
+                <option>Cash at Hand</option>
+                <option>Mobile Money</option>
+                <option>Bank</option>
+              </select>
+            </label>
+          </template>
+
+          <template v-else-if="activeForm === 'Owner equity'">
+            <label>Transaction type
+              <select v-model="form.equityType" required>
+                <option value="contribution">Capital contribution (money in)</option>
+                <option value="draw">Owner draw (money out)</option>
+              </select>
+            </label>
+            <label>Owner / partner
+              <input v-model="form.owner" placeholder="Owner or partner name">
+            </label>
+            <label>Bank / cash account
+              <select v-model="form.moneyAccount" required>
+                <option value="">Select account</option>
+                <option>Cash at Hand</option>
+                <option>Mobile Money</option>
+                <option>Bank</option>
+              </select>
+            </label>
+            <label>Equity account
+              <select v-model="form.equityAccount" required>
+                <option value="">Select equity account</option>
+                <option>3100 — Owner's Equity</option>
+                <option>3200 — Owner Drawings</option>
+              </select>
+            </label>
+            <label>Amount
+              <input v-model="form.amount" type="number" min="0.01" step="0.01" required>
+            </label>
+            <label>Ref no.
+              <input v-model="form.reference" placeholder="Reference number">
+            </label>
+          </template>
+
+          <template v-else-if="activeForm === 'Journal entry'">
+            <label>Journal date
+              <input v-model="form.date" type="date" required>
+            </label>
+            <label>Reference
+              <input v-model="form.reference" placeholder="Optional reference">
+            </label>
+            <div class="line-heading">
+              <strong>Journal lines</strong>
+              <span>Account · Debit · Credit</span>
+            </div>
+            <div v-for="(line, index) in form.lines" :key="index" class="journal-line journal-entry-line">
+              <select v-model="line.account">
+                <option value="">Select account</option>
+                <option>1000 — Assets</option>
+                <option>1100 — Cash at Hand</option>
+                <option>1200 — Bank</option>
+                <option>2100 — Liabilities</option>
+                <option>3100 — Owner's Equity</option>
+                <option>4100 — Sales Revenue</option>
+                <option>6900 — Expenses</option>
+              </select>
+              <input v-model="line.debit" type="number" min="0" step="0.01" placeholder="Debit">
+              <input v-model="line.credit" type="number" min="0" step="0.01" placeholder="Credit">
+              <button v-if="form.lines.length > 2" type="button" class="remove-line" @click="removeLine(index)">×</button>
+            </div>
+            <button type="button" class="add-line" @click="addLine">＋ Add line</button>
+            <div class="totals">
+              <span>Debits: {{ format(totalDebits) }}</span>
+              <span>Credits: {{ format(totalCredits) }}</span>
+              <strong :class="{ unbalanced: Math.abs(totalDebits-totalCredits) > 0.001 }">
+                Difference: {{ format(Math.abs(totalDebits-totalCredits)) }}
+              </strong>
+            </div>
+          </template>
+
+          <label v-if="activeForm !== 'Journal entry'">Notes
+            <input v-model="form.notes" placeholder="Add notes">
+          </label>
+          <label v-else>Notes / description
+            <textarea v-model="form.notes" rows="2" required placeholder="Why this journal entry is being posted"></textarea>
+          </label>
+
+          <div v-if="activeForm !== 'Journal entry'" class="journal-preview">
+            <span>Journal that will post</span>
+            <div v-if="activeForm === 'Transfer'">
+              <p>{{ form.fromAccount || 'Source account' }} — Debit</p>
+              <p>{{ form.toAccount || 'Destination account' }} — Credit</p>
+              <strong>{{ format(Number(form.amount) || 0) }}</strong>
+            </div>
+            <div v-else-if="activeForm === 'Owner equity'">
+              <p>{{ form.moneyAccount || 'Money account' }}</p>
+              <p>{{ form.equityAccount || 'Equity account' }}</p>
+              <strong>{{ format(Number(form.amount) || 0) }}</strong>
+            </div>
+            <div v-else>
+              <p v-for="(line,index) in form.lines" :key="index">
+                {{ line.account || 'Select account' }} · {{ format(Number(line.amount) || 0) }}
+              </p>
+              <strong>Total: {{ format(lineTotal) }}</strong>
+            </div>
+          </div>
+
+          <footer class="modal-footer">
+            <button type="button" class="cancel-button" @click="closeForm">Cancel</button>
+            <span class="footer-spacer"></span>
+            <button type="button" class="save-new-button" @click="saveAndNew">Save and new</button>
+            <button type="submit" class="save-button">Save</button>
+          </footer>
+        </form>
+      </section>
+    </div>
   </main>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useAlert } from '../../composables/useAlert'
 
 const { showAlert } = useAlert()
+const branch = ref('all')
+const activeForm = ref('')
+const today = new Date()
+const localDate = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`
 
-const selectedBranch = ref('all')
-
-const actions = [
-  {
-    title: 'Record sale',
-    icon: 'ri-money-dollar-circle-line',
-    primary: true
-  },
-  {
-    title: 'Expense',
-    icon: 'ri-wallet-3-line',
-    primary: false
-  },
-  {
-    title: 'Transfer',
-    icon: 'ri-arrow-left-right-line',
-    primary: false
-  },
-  {
-    title: 'Owner equity',
-    icon: 'ri-bank-line',
-    primary: false
-  },
-  {
-    title: 'Journal entry',
-    icon: 'ri-book-open-line',
-    primary: false
-  }
+const balances = [
+  { name: 'Cash at Hand', amount: '0' },
+  { name: 'Mobile Money', amount: '0' },
+  { name: 'Bank Balance', amount: '0' }
 ]
 
-const refresh = () => {
-  showAlert('Live account balances will be connected in the next step.', 'info')
+const actions = [
+  { name: 'Record sale', icon: 'ri-money-dollar-circle-line' },
+  { name: 'Expense', icon: 'ri-wallet-3-line' },
+  { name: 'Transfer', icon: 'ri-arrow-left-right-line' },
+  { name: 'Owner equity', icon: 'ri-bank-line' },
+  { name: 'Journal entry', icon: 'ri-book-open-line' }
+]
+
+const blankLine = () => ({
+  account: '',
+  description: '',
+  amount: '',
+  debit: '',
+  credit: ''
+})
+
+const freshForm = () => ({
+  date: localDate,
+  reference: '',
+  moneyAccount: '',
+  fromAccount: '',
+  toAccount: '',
+  amount: '',
+  notes: '',
+  owner: '',
+  equityType: 'contribution',
+  equityAccount: '',
+  lines: [blankLine()]
+})
+
+const form = reactive(freshForm())
+
+const modalTitle = computed(() =>
+  activeForm.value === 'Owner equity' ? 'Owner contribution' : activeForm.value
+)
+
+const totalDebits = computed(() =>
+  form.lines.reduce((sum, line) => sum + (Number(line.debit) || 0), 0)
+)
+const totalCredits = computed(() =>
+  form.lines.reduce((sum, line) => sum + (Number(line.credit) || 0), 0)
+)
+const lineTotal = computed(() =>
+  form.lines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0)
+)
+
+const format = (value: number) =>
+  `KSh ${value.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+const openForm = (name: string) => {
+  resetForm()
+  activeForm.value = name
 }
 
-const openAction = (action: string) => {
-  showAlert(`${action} will be implemented after the overview.`, 'info')
+const resetForm = () => {
+  Object.assign(form, freshForm())
+}
+
+const closeForm = () => {
+  activeForm.value = ''
+}
+
+const addLine = () => form.lines.push(blankLine())
+const removeLine = (index: number) => form.lines.splice(index, 1)
+
+const validateForm = () => {
+  if (activeForm.value === 'Transfer') {
+    if (form.fromAccount === form.toAccount) {
+      showAlert('Choose two different money accounts.', 'warning')
+      return false
+    }
+    if (!form.fromAccount || !form.toAccount || !(Number(form.amount) > 0)) {
+      showAlert('Complete the transfer accounts and amount.', 'warning')
+      return false
+    }
+  }
+
+  if (activeForm.value === 'Journal entry') {
+    if (form.lines.length < 2 || Math.abs(totalDebits.value-totalCredits.value) > 0.001 || totalDebits.value <= 0) {
+      showAlert('Journal entries need at least two lines and equal debit and credit totals.', 'warning')
+      return false
+    }
+    if (form.lines.some(line => !line.account || ((Number(line.debit)||0) > 0 && (Number(line.credit)||0) > 0))) {
+      showAlert('Complete each journal line with one account and either a debit or credit.', 'warning')
+      return false
+    }
+  }
+
+  if (['Record sale','Expense'].includes(activeForm.value)) {
+    if (!form.moneyAccount || lineTotal.value <= 0 || form.lines.some(line => !line.account)) {
+      showAlert('Select the money account and complete at least one account line with an amount.', 'warning')
+      return false
+    }
+  }
+
+  if (activeForm.value === 'Owner equity' && (!form.moneyAccount || !form.equityAccount || !(Number(form.amount)>0))) {
+    showAlert('Complete the owner, accounts and amount.', 'warning')
+    return false
+  }
+
+  return true
+}
+
+const submitForm = () => {
+  if (!validateForm()) return
+  showAlert('Frontend is ready. Saving will be enabled after backend integration.', 'info')
+}
+
+const saveAndNew = () => {
+  if (!validateForm()) return
+  showAlert('The form is ready. Save and New will be connected after backend integration.', 'info')
+  resetForm()
+}
+
+const refresh = () => {
+  showAlert('Live account balances will be connected after the frontend is complete.', 'info')
 }
 </script>
 
 <style scoped>
-.bank-page {
-  min-height: 100vh;
-  padding: 30px;
-  background: #f8fafb;
-  color: #26343b;
-}
-
-.bank-container {
-  width: 100%;
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
-.page-heading {
-  margin-bottom: 27px;
-}
-
-.heading-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.heading-title > i {
-  color: #0bbdb7;
-  font-size: 30px;
-}
-
-.heading-title h2 {
-  margin: 0;
-  color: #171d22;
-  font-size: 27px;
-  font-weight: 700;
-}
-
-.page-heading > p {
-  margin: 10px 0 0;
-  color: #68757c;
-  font-size: 16px;
-}
-
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 30px;
-}
-
-.toolbar select {
-  width: 335px;
-  max-width: 100%;
-  height: 52px;
-  padding: 0 17px;
-  border: 1px solid #e0e6e8;
-  border-radius: 9px;
-  background: #fff;
-  color: #35434a;
-  font-size: 15px;
-}
-
-.refresh-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  height: 52px;
-  padding: 0 19px;
-  border: 1px solid #a8e5e1;
-  border-radius: 9px;
-  background: #e8faf9;
-  color: #0bb5af;
-  font-size: 15px;
-  font-weight: 650;
-}
-
-.refresh-button i {
-  font-size: 19px;
-}
-
-.balance-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 30px;
-}
-
-.balance-card {
-  min-height: 155px;
-  padding: 32px 30px;
-  border: 1px solid #dcefeb;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 2px 5px rgba(24, 65, 65, .08);
-}
-
-.balance-card span {
-  display: block;
-  margin-bottom: 13px;
-  color: #7b8185;
-  font-size: 17px;
-}
-
-.balance-card strong {
-  display: block;
-  color: #0bbdb7;
-  font-size: 29px;
-  font-weight: 700;
-}
-
-.post-card,
-.recent-card {
-  padding: 27px 30px;
-  margin-bottom: 25px;
-  border: 1px solid #e7ebed;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 2px 5px rgba(25, 45, 55, .07);
-}
-
-.post-card h3,
-.recent-heading h3 {
-  margin: 0;
-  color: #20272c;
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.post-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 34px;
-}
-
-.post-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 53px;
-  padding: 0 19px;
-  border: 1px solid #a8e5e1;
-  border-radius: 10px;
-  background: #e8faf9;
-  color: #0bb5af;
-  font-size: 15px;
-  font-weight: 650;
-  transition: background .15s ease;
-}
-
-.post-action:hover {
-  background: #d8f5f3;
-}
-
-.post-action i {
-  font-size: 20px;
-}
-
-.post-action.primary-action {
-  border-color: #0bbdb7;
-  background: #0bbdb7;
-  color: #fff;
-}
-
-.post-action.primary-action:hover {
-  background: #079f9a;
-}
-
-.recent-heading {
-  margin-bottom: 20px;
-}
-
-.recent-heading p {
-  margin: 6px 0 0;
-  color: #849198;
-  font-size: 13px;
-}
-
-.table-container {
-  width: 100%;
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-th {
-  padding: 14px 12px;
-  border-bottom: 1px solid #e8edef;
-  color: #75838a;
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-td {
-  padding: 14px 12px;
-  border-bottom: 1px solid #edf0f1;
-  color: #48575e;
-  font-size: 13px;
-}
-
-.amount-column {
-  text-align: right;
-}
-
-.empty-cell {
-  padding: 0;
-}
-
-.empty-state {
-  display: flex;
-  min-height: 170px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: #8b989e;
-  text-align: center;
-}
-
-.empty-state i {
-  margin-bottom: 4px;
-  color: #a7b5ba;
-  font-size: 30px;
-}
-
-.empty-state strong {
-  color: #53636a;
-  font-size: 14px;
-}
-
-.empty-state span {
-  font-size: 12px;
-}
-
-@media (max-width: 767px) {
-  .bank-page {
-    padding: 25px 15px;
-  }
-
-  .page-heading {
-    margin-bottom: 27px;
-  }
-
-  .heading-title h2 {
-    font-size: 25px;
-  }
-
-  .page-heading > p {
-    font-size: 15px;
-    line-height: 1.5;
-  }
-
-  .toolbar {
-    align-items: stretch;
-    gap: 10px;
-    margin-bottom: 38px;
-  }
-
-  .toolbar select {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-    height: 56px;
-    font-size: 14px;
-  }
-
-  .refresh-button {
-    height: 56px;
-    padding: 0 13px;
-    font-size: 14px;
-  }
-
-  .balance-list {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    margin-bottom: 38px;
-  }
-
-  .balance-card {
-    min-height: 180px;
-    padding: 38px 39px;
-    border-radius: 22px;
-  }
-
-  .balance-card span {
-    margin-bottom: 15px;
-    font-size: 17px;
-  }
-
-  .balance-card strong {
-    font-size: 29px;
-  }
-
-  .post-card,
-  .recent-card {
-    padding: 30px 25px;
-    border-radius: 20px;
-  }
-
-  .post-card h3 {
-    font-size: 21px;
-  }
-
-  .post-actions {
-    gap: 12px;
-    margin-top: 48px;
-  }
-
-  .post-action {
-    min-height: 55px;
-    padding: 0 16px;
-    font-size: 15px;
-  }
-
-  .recent-card {
-    padding-left: 18px;
-    padding-right: 18px;
-  }
-}
-
-@media (min-width: 768px) and (max-width: 1050px) {
-  .balance-list {
-    grid-template-columns: 1fr;
-  }
+.bank-page{min-height:100vh;padding:28px;background:#f8fafb;color:#26343b}
+.bank-container{max-width:1400px;margin:auto}
+.page-heading{margin-bottom:27px}
+.heading-title{display:flex;align-items:center;gap:12px}
+.heading-title i{color:#0bbdb7;font-size:29px}
+.heading-title h2{margin:0;color:#171d22;font-size:27px;font-weight:700}
+.page-heading>p{margin:9px 0 0;color:#68757c;font-size:16px}
+.toolbar{display:flex;gap:12px;margin-bottom:30px}
+.toolbar select{width:335px;max-width:70%;height:52px;padding:0 16px;border:1px solid #e0e6e8;border-radius:9px;background:white;color:#35434a}
+.refresh-button{height:52px;padding:0 18px;border:1px solid #a8e5e1;border-radius:9px;background:#e8faf9;color:#0bb5af;font-weight:650}
+.balances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:30px}
+.balance-card{min-height:150px;padding:31px;border:1px solid #dcefeb;border-radius:17px;background:white;box-shadow:0 2px 5px #18414112}
+.balance-card span{display:block;margin-bottom:13px;color:#7b8185;font-size:17px}
+.balance-card strong{color:#0bbdb7;font-size:29px}
+.post-card,.recent-card{padding:27px 30px;margin-bottom:25px;border:1px solid #e7ebed;border-radius:17px;background:white;box-shadow:0 2px 5px #192d370d}
+.post-card h3,.recent-heading h3{margin:0;font-size:20px;font-weight:700}
+.post-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.post-action{display:inline-flex;align-items:center;gap:11px;min-height:53px;padding:0 18px;border:1px solid #a8e5e1;border-radius:10px;background:#e8faf9;color:#0bb5af;font-weight:650}
+.post-action i{font-size:20px}
+.post-action.primary{border-color:#0bbdb7;background:#0bbdb7;color:white}
+.recent-heading p{margin:6px 0 18px;color:#849198;font-size:13px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th{padding:14px 12px;border-bottom:1px solid #e8edef;color:#75838a;font-size:12px;white-space:nowrap}
+.amount{text-align:right}
+.empty{height:165px;text-align:center;color:#87949a}
+.empty i,.empty strong,.empty span{display:block}
+.empty i{font-size:28px;margin-bottom:8px}
+.empty strong{color:#53636a}
+.empty span{margin-top:6px;font-size:12px}
+.modal-backdrop{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:18px;background:#10182080}
+.transaction-modal{width:100%;max-width:570px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;border-radius:13px;background:#fff;box-shadow:0 15px 50px #0003}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid #e9eeee;background:#e9fbf9}
+.modal-header h3{margin:0;color:#19bdb3;font-size:19px;font-weight:700}
+.close-button{border:0;background:none;color:#6b777d;font-size:28px;line-height:1}
+.modal-body{overflow-y:auto;padding:19px}
+.modal-body label{display:block;margin-bottom:16px;color:#78848a;font-size:12px}
+.modal-body input,.modal-body select,.modal-body textarea{display:block;width:100%;min-height:43px;margin-top:7px;padding:9px 12px;border:1px solid #dfe5e7;border-radius:7px;background:#fff;color:#26343b;font-size:14px}
+.modal-body textarea{resize:vertical}
+.line-heading{display:flex;flex-direction:column;gap:5px;margin:18px 0 9px;color:#6e7b81;font-size:12px}
+.line-heading strong{color:#35454c;font-size:14px}
+.journal-line{display:grid;grid-template-columns:minmax(120px,1fr) minmax(75px,.65fr) minmax(75px,.55fr) 25px;gap:7px;margin-bottom:9px}
+.journal-line input,.journal-line select{min-width:0;margin:0;padding:8px;font-size:12px}
+.journal-entry-line{grid-template-columns:minmax(125px,1fr) minmax(75px,.55fr) minmax(75px,.55fr) 25px}
+.remove-line{border:0;background:none;color:#bd5151;font-size:20px}
+.add-line{margin:5px 0 17px;border:0;background:none;color:#16b9ad;font-weight:600}
+.notice{margin-bottom:17px;padding:12px;border:1px solid #f0dfb9;border-radius:8px;background:#fff8e9;color:#89633b;font-size:13px;line-height:1.5}
+.journal-preview{margin:18px 0;padding:14px;border:1px solid #e8eded;border-radius:9px;background:#fafcfc;color:#758188;font-size:12px}
+.journal-preview p{margin:7px 0;color:#46565d}
+.journal-preview strong{display:block;margin-top:9px;color:#34454c}
+.totals{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:12px 0;color:#55666d;font-size:12px}
+.totals .unbalanced{color:#c34b4b}
+.modal-footer{display:flex;align-items:center;gap:9px;margin:20px -19px -19px;padding:14px 18px;border-top:1px solid #edf0f0}
+.modal-footer button{min-height:42px;padding:0 14px;border-radius:7px;font-size:13px;font-weight:650}
+.cancel-button{border:0;background:white;color:#bd4c58}
+.footer-spacer{flex:1}
+.save-new-button{border:1px solid #c3eeea;background:#effbf9;color:#17b8ae}
+.save-button{border:1px solid #0bbdb7;background:#0bbdb7;color:white}
+@media(max-width:767px){
+ .bank-page{padding:24px 15px}
+ .heading-title h2{font-size:25px}
+ .page-heading>p{font-size:15px;line-height:1.5}
+ .toolbar{margin-bottom:37px}
+ .toolbar select{flex:1;width:auto;min-width:0;height:56px}
+ .refresh-button{height:56px;padding:0 13px}
+ .balances{grid-template-columns:1fr;gap:18px;margin-bottom:37px}
+ .balance-card{min-height:180px;padding:38px 39px;border-radius:21px}
+ .post-card,.recent-card{padding:28px 20px;border-radius:18px}
+ .post-actions{gap:11px;margin-top:35px}
+ .post-action{min-height:54px;padding:0 14px;font-size:14px}
+ .transaction-modal{max-height:94vh}
+ .modal-body{padding:15px}
+ .journal-line{grid-template-columns:minmax(110px,1fr) minmax(65px,.6fr) minmax(65px,.55fr) 20px;gap:5px}
+ .journal-line input,.journal-line select{font-size:11px;padding:7px 5px}
+ .modal-footer{margin:18px -15px -15px;padding:12px 10px;gap:5px}
+ .modal-footer button{padding:0 9px;font-size:12px}
 }
 </style>
