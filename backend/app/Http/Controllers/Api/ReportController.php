@@ -20,10 +20,12 @@ class ReportController extends Controller
         $sales = (float) Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])->sum('total');
         $orders = Order::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])->count();
         
-        $cogs = (float) OrderItem::whereHas('order', function($q) use ($startDate, $endDate) {
-            $q->whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate]);
-        })->join('menu_items', 'order_items.menu_item_id', '=', 'menu_items.id')
-          ->sum(DB::raw('order_items.quantity * menu_items.buying_price'));
+        $cogs = (float) OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereBetween(DB::raw('DATE(orders.created_at)'), [$startDate, $endDate])
+            ->where('orders.status', 'completed')
+            ->whereNotNull('orders.paid_at')
+            ->sum(DB::raw('order_items.quantity * order_items.unit_cost'));
 
         $expenses = (float) Expense::whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])->sum('amount');
         $grossProfit = $sales - $cogs;

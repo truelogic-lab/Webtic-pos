@@ -21,10 +21,12 @@ class DashboardController extends Controller
         $orders = Order::whereDate('created_at', $selectedDate)->count();
         $expenses = Expense::whereDate('created_at', $selectedDate)->sum('amount');
         
-        $cogs = OrderItem::whereHas('order', function($q) use ($selectedDate) {
-            $q->whereDate('created_at', $selectedDate);
-        })->join('menu_items', 'order_items.menu_item_id', '=', 'menu_items.id')
-          ->sum(DB::raw('order_items.quantity * menu_items.buying_price'));
+        $cogs = OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereDate('orders.created_at', $selectedDate)
+            ->where('orders.status', 'completed')
+            ->whereNotNull('orders.paid_at')
+            ->sum(DB::raw('order_items.quantity * order_items.unit_cost'));
 
         $grossProfit = $sales - $cogs;
         $netProfit = $grossProfit - $expenses;

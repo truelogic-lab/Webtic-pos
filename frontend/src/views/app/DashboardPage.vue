@@ -171,7 +171,7 @@
 
               <div class="profit-row">
                 <span>Cost of goods</span>
-                <strong class="negative">- KSh {{ stats.today_cogs?.toLocaleString() }}</strong>
+                <strong class="negative">KSh {{ stats.today_cogs?.toLocaleString() }}</strong>
               </div>
 
               <div class="profit-row subtotal">
