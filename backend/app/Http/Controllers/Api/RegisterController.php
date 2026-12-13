@@ -193,6 +193,8 @@ class RegisterController extends Controller
             'cash_sales' => round($netCashSales, 2),
             'cash_expenses' => round($cashExpenses, 2),
             'total_orders' => (int) Order::where('register_id', $register->id)
+                ->where('status', 'completed')
+                ->whereNotNull('paid_at')
                 ->count(),
         ];
     }
