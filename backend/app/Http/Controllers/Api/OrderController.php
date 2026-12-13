@@ -18,13 +18,23 @@ class OrderController extends Controller
 {
     public function index()
     {
-        return Order::with('items.menuItem', 'user')->latest()->get();
+        return Order::with('items.menuItem', 'user')
+            ->where(function ($query) {
+                $query->where('order_source', '!=', 'qr')
+                    ->orWhereNull('order_source');
+            })
+            ->latest()
+            ->get();
     }
 
     public function held()
     {
         return Order::with('items.menuItem', 'user')
             ->where('status', 'held')
+            ->where(function ($query) {
+                $query->where('order_source', '!=', 'qr')
+                    ->orWhereNull('order_source');
+            })
             ->orderBy('created_at', 'asc')
             ->get();
     }
