@@ -149,6 +149,41 @@
           </div>
         </div>
 
+
+        <!-- Customer Ordering QR -->
+        <div class="bg-white border rounded-3 p-4 mb-4 shadow-sm">
+          <h5 class="fw-bold mb-2">Customer Ordering QR</h5>
+          <p class="text-secondary small mb-3">
+            Customers can scan this code to view your menu and submit an order.
+          </p>
+
+          <div v-if="restaurantQrImage" class="text-center">
+            <img
+              :src="restaurantQrImage"
+              alt="Restaurant customer ordering QR code"
+              class="restaurant-qr-image mb-3"
+            />
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+              <button type="button" class="btn btn-primary" @click="downloadRestaurantQr">
+                <i class="ri-download-line me-1"></i> Download QR
+              </button>
+              <button type="button" class="btn btn-light border" @click="printRestaurantQr">
+                <i class="ri-printer-line me-1"></i> Print QR
+              </button>
+            </div>
+          </div>
+
+          <button
+            v-else
+            type="button"
+            class="btn btn-primary"
+            :disabled="loadingRestaurantQr"
+            @click="generateRestaurantQr"
+          >
+            {{ loadingRestaurantQr ? 'Generating...' : 'Generate Restaurant QR' }}
+          </button>
+        </div>
+
         <!-- Payment Settings Card -->
         <div class="bg-white border rounded-3 p-4 mb-4 shadow-sm">
           <h5 class="fw-bold mb-4 border-bottom pb-3">Payment Methods</h5>
@@ -189,6 +224,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import api from '../../services/api'
+import bwipjs from 'bwip-js'
 import { useAlert } from '../../composables/useAlert'
 import { useSettings } from '../../composables/useSettings'
 
@@ -198,6 +234,11 @@ const loading = ref(true)
 const saving = ref(false)
 const deletingLogo = ref(false)
 const logoFile = ref<File | null>(null)
+
+const restaurantQrImage = ref('')
+const restaurantQrUrl = ref('')
+const loadingRestaurantQr = ref(false)
+
 
 const settings = reactive<any>({
   company_name: '', phone: '', address: '', receipt_footer: '',
@@ -291,10 +332,97 @@ const saveSettings = async () => {
   }
 }
 
+
+const generateRestaurantQr = async () => {
+  loadingRestaurantQr.value = true
+
+  try {
+    const res = await api.get('/settings/public-order-qr')
+    const token = res.data.token
+
+    if (!token) {
+      throw new Error('The server did not return an ordering token.')
+    }
+
+    restaurantQrUrl.value = `${window.location.origin}/order/${token}`
+
+    const svg = bwipjs.toSVG({
+      bcid: 'qrcode',
+      text: restaurantQrUrl.value,
+      scale: 5,
+      padding: 3
+    })
+
+    restaurantQrImage.value =
+      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  } catch (err: any) {
+    showAlert(
+      err.response?.data?.message || err.message || 'Could not generate restaurant QR code.',
+      'danger'
+    )
+  } finally {
+    loadingRestaurantQr.value = false
+  }
+}
+
+const downloadRestaurantQr = () => {
+  if (!restaurantQrImage.value) return
+
+  const link = document.createElement('a')
+  link.href = restaurantQrImage.value
+  link.download = 'restaurant-ordering-QR.svg'
+  link.click()
+}
+
+const printRestaurantQr = () => {
+  if (!restaurantQrImage.value) return
+
+  const popup = window.open('', '_blank', 'width=500,height=600')
+
+  if (!popup) {
+    showAlert('Allow pop-ups to print the QR code.', 'warning')
+    return
+  }
+
+  const heading = popup.document.createElement('h2')
+  heading.textContent = settings.company_name || 'Order Online'
+
+  const image = popup.document.createElement('img')
+  image.src = restaurantQrImage.value
+  image.style.cssText = 'width:280px;height:280px;max-width:100%'
+
+  const note = popup.document.createElement('p')
+  note.textContent = 'Scan to view our menu and place an order.'
+
+  popup.document.title = 'Restaurant Ordering QR'
+  popup.document.body.style.cssText =
+    'font-family:Arial;text-align:center;padding:30px'
+
+  popup.document.body.append(heading, image, note)
+  popup.document.close()
+  popup.focus()
+  popup.print()
+}
+
 onMounted(loadSettings)
 </script>
 
 <style scoped>
+
+.restaurant-qr-image {
+  display: block;
+  width: 230px;
+  height: 230px;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #e5ebee;
+  border-radius: 10px;
+}
+
+
 .bg-light.min-vh-100 {
   background: #f6f8f9 !important;
 }
