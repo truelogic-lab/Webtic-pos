@@ -100,6 +100,56 @@ class PaymentController extends Controller
                 ], 422);
             }
 
+            // Normal POS orders already deduct stock during order creation.
+            // QR orders defer stock deduction until M-Pesa is verified.
+            if ($order->order_source === 'qr') {
+                $items = $order->items()
+                    ->orderBy('menu_item_id')
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($items->isEmpty()) {
+                    throw ValidationException::withMessages([
+                        'order' => 'This QR order has no items.',
+                    ]);
+                }
+
+                $productIds = $items->pluck('menu_item_id')
+                    ->unique()
+                    ->sort()
+                    ->values();
+
+                $products = \App\Models\MenuItem::whereIn('id', $productIds)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($items as $item) {
+                    $product = $products->get($item->menu_item_id);
+
+                    if (!$product || !$product->is_available) {
+                        throw ValidationException::withMessages([
+                            'availability' => 'A product in this QR order is no longer available. Resolve the order before verifying payment.',
+                        ]);
+                    }
+
+                    if ($product->quantity < $item->quantity) {
+                        throw ValidationException::withMessages([
+                            'stock' => 'Insufficient stock for '
+                                . ($product->name ?? 'a product in this QR order')
+                                . '. Resolve the stock shortage before verifying payment.',
+                        ]);
+                    }
+                }
+
+                // This runs in the same transaction as the journal posting.
+                foreach ($items as $item) {
+                    \App\Models\MenuItem::whereKey($item->menu_item_id)
+                        ->decrement('quantity', $item->quantity);
+                }
+            }
+
             $mpesaAccount = DB::table('financial_accounts')
                 ->where('account_type', 'mpesa')
                 ->where('is_active', true)

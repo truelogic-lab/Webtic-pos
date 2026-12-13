@@ -761,6 +761,21 @@ const checkout = async () => {
 
       const completedOrder = response.data.order
 
+      if (
+        paymentMethod.value === 'mpesa' &&
+        !completedOrder.paid_at
+      ) {
+        showAlert(
+          'M-Pesa checkout submitted. Payment must be verified by an administrator before a receipt is issued.',
+          'success'
+        )
+
+        clearCart()
+        await router.replace({ name: 'new-order' })
+        await fetchData()
+        return
+      }
+
       receipt.value = {
         ...completedOrder,
         items: completedOrder.items || []
@@ -769,7 +784,7 @@ const checkout = async () => {
       showReceipt.value = true
       clearCart()
       await router.replace({ name: 'new-order' })
-      fetchData()
+      await fetchData()
       return
     }
 

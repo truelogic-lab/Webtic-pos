@@ -215,10 +215,13 @@ class CustomerOrderController extends Controller
                 $paidAt = now();
             }
 
-            // Deduct stock exactly once, while the order and products are locked.
-            foreach ($items as $item) {
-                MenuItem::whereKey($item->menu_item_id)
-                    ->decrement('quantity', $item->quantity);
+            // Cash is paid immediately, so deduct stock now.
+            // M-Pesa stock is deducted only after payment verification.
+            if ($paymentMethod === 'cash') {
+                foreach ($items as $item) {
+                    MenuItem::whereKey($item->menu_item_id)
+                        ->decrement('quantity', $item->quantity);
+                }
             }
 
             $order->update([
