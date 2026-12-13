@@ -16,19 +16,24 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // 1. Users
-        $admin = User::create([
-            'name' => 'Warren Musungu',
-            'email' => '***REMOVED***',
-            'password' => bcrypt('***REMOVED***'),
-            'role' => 'admin',
-        ]);
+        // Create a development admin only when credentials are supplied.
+        $adminEmail = env('SEED_ADMIN_EMAIL');
+        $adminPassword = env('SEED_ADMIN_PASSWORD');
 
-        User::create([
-            'name' => 'Mary Wanjiku',
-            'email' => '***REMOVED***',
-            'password' => bcrypt('***REMOVED***'),
-            'role' => 'cashier',
-        ]);
+        $admin = null;
+
+        if ($adminEmail && $adminPassword) {
+            $admin = User::firstOrCreate(
+                ['email' => $adminEmail],
+                [
+                    'name' => 'Development Admin',
+                    'password' => bcrypt($adminPassword),
+                    'role' => 'admin',
+                ]
+            );
+        }
+
+        // Never seed fixed or publicly known staff passwords.
 
         // 2. Categories
         $categories = [
@@ -57,30 +62,33 @@ class DatabaseSeeder extends Seeder
         }
 
         // 4. Sample Orders
-        $order = Order::create([
-            'reference' => 'ORD-1004',
-            'user_id' => $admin->id,
-            'table_number' => 'Table 02',
-            'subtotal' => 1336,
-            'tax' => 214,
-            'total' => 1550,
-            'cash_received' => 2000,
-            'change_amount' => 450,
-            'status' => 'completed',
-        ]);
+        if ($admin) {
+            $order = Order::create([
+                'reference' => 'ORD-1004',
+                'user_id' => $admin->id,
+                'table_number' => 'Table 02',
+                'subtotal' => 1336,
+                'tax' => 214,
+                'total' => 1550,
+                'cash_received' => 2000,
+                'change_amount' => 450,
+                'status' => 'completed',
+            ]);
 
-        OrderItem::create([
-            'order_id' => $order->id,
-            'menu_item_id' => 1,
-            'quantity' => 1,
-            'price' => 850,
-        ]);
-        OrderItem::create([
-            'order_id' => $order->id,
-            'menu_item_id' => 6,
-            'quantity' => 2,
-            'price' => 250,
-        ]);
+            OrderItem::create([
+                'order_id' => $order->id,
+                'menu_item_id' => 1,
+                'quantity' => 1,
+                'price' => 850,
+            ]);
+            OrderItem::create([
+                'order_id' => $order->id,
+                'menu_item_id' => 6,
+                'quantity' => 2,
+                'price' => 250,
+            ]);
+
+        }
 
         // 5. Expenses
         $expenses = [
