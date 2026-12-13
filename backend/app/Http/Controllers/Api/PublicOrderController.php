@@ -73,6 +73,8 @@ class PublicOrderController extends Controller
                 'logo_url' => $context['settings']->logo_url,
                 'phone' => $context['settings']->phone,
                 'address' => $context['settings']->address,
+                'tax_rate' => (float) ($context['settings']->tax_rate ?? 0),
+                'tax_inclusive' => (bool) ($context['settings']->tax_inclusive ?? true),
             ],
             'table' => $context['table']?->name,
             'menu' => $menu,

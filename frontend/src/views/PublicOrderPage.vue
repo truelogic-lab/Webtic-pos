@@ -137,8 +137,18 @@
           <strong>KSh {{ money(subtotal) }}</strong>
         </div>
 
+        <div v-if="cart.length && taxRate > 0" class="subtotal tax-row">
+          <span>{{ taxInclusive ? 'VAT included' : 'VAT' }} ({{ taxRate }}%)</span>
+          <strong>KSh {{ money(estimatedTax) }}</strong>
+        </div>
+
+        <div v-if="cart.length" class="estimated-total">
+          <span>Estimated total</span>
+          <strong>KSh {{ money(estimatedTotal) }}</strong>
+        </div>
+
         <p class="total-note">
-          The restaurant will confirm your final total when reviewing your order.
+          Final amount is calculated by the restaurant when your order is received.
         </p>
 
         <form class="customer-form" @submit.prevent="submitOrder">
@@ -248,6 +258,23 @@ const subtotal = computed(() =>
     (total, item) => total + Number(item.price) * item.quantity,
     0
   )
+)
+
+const taxRate = computed(() => Number(restaurant.value.tax_rate || 0))
+const taxInclusive = computed(() => restaurant.value.tax_inclusive !== false)
+
+const estimatedTax = computed(() => {
+  if (taxRate.value <= 0) return 0
+
+  return taxInclusive.value
+    ? subtotal.value * (taxRate.value / (100 + taxRate.value))
+    : subtotal.value * (taxRate.value / 100)
+})
+
+const estimatedTotal = computed(() =>
+  taxInclusive.value
+    ? subtotal.value
+    : subtotal.value + estimatedTax.value
 )
 
 const money = (value: any) =>
@@ -638,6 +665,22 @@ onMounted(loadMenu)
   justify-content: space-between;
   padding: 17px 0 8px;
   font-size: 14px;
+}
+
+.tax-row {
+  padding-top: 7px;
+  color: #78878b;
+  font-size: 12px;
+}
+
+.estimated-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 9px;
+  padding: 15px 0;
+  border-top: 1px solid #e8eeee;
+  font-size: 15px;
+  font-weight: 750;
 }
 
 .total-note,
