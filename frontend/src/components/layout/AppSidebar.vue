@@ -36,6 +36,11 @@
     <i class="ri-exchange-funds-line"></i><span>Cash Management</span>
   </router-link>
 </li>
+<li v-if="currentRole === 'admin'" class="nav-item">
+  <router-link to="/pos/bank-transactions" class="nav-link" active-class="active">
+    <i class="ri-bank-card-line"></i><span>Bank Transactions</span>
+  </router-link>
+</li>
 <li class="nav-item">
           <router-link to="/pos/neworder" class="nav-link" active-class="active">
             <i class="ri-shopping-cart-2-line"></i><span>Point of Sale</span>

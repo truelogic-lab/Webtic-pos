@@ -112,10 +112,9 @@
               <td>
                 <a
                   v-if="expense.attachment_path"
-                  :href="receiptUrl(expense.attachment_path)"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="#"
                   class="receipt-link"
+                  @click.prevent="viewReceipt(expense)"
                 >
                   <i class="ri-attachment-2"></i> View
                 </a>
@@ -395,9 +394,31 @@ const formatDate = (value: string) => {
     : date.toLocaleDateString('en-GB')
 }
 
-const receiptUrl = (path: string) => {
-  const base = String(api.defaults.baseURL || '').replace(/\/api\/?$/, '')
-  return `${base}/storage/${path}`
+const viewReceipt = async (expense: any) => {
+  const receiptWindow = window.open('', '_blank')
+
+  if (!receiptWindow) {
+    showAlert('Please allow pop-ups to view the receipt.', 'warning')
+    return
+  }
+
+  try {
+    const response = await api.get(
+      `/expenses/${expense.id}/attachment`
+    )
+
+    if (!response.data?.url) {
+      throw new Error('Receipt URL was not returned.')
+    }
+
+    receiptWindow.location.href = response.data.url
+  } catch (error: any) {
+    receiptWindow.close()
+    showAlert(
+      error?.response?.data?.message || 'Unable to open this receipt.',
+      'danger'
+    )
+  }
 }
 
 const fetchData = async () => {

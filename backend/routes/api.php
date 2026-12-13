@@ -95,6 +95,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Expenses: cashiers can create/view, only admin can delete
     Route::get('/expenses', [ExpenseController::class, 'index']);
+    Route::get('/expenses/{expense}/attachment', [ExpenseController::class, 'attachment']);
     Route::post('/expenses', [ExpenseController::class, 'store']);
     Route::get('/expense-categories', [\App\Http\Controllers\Api\ExpenseCategoryController::class, 'index']);
     Route::post('/expense-categories', [\App\Http\Controllers\Api\ExpenseCategoryController::class, 'store']);

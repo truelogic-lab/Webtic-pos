@@ -30,6 +30,8 @@ import FormulasPage from '../views/app/FormulasPage.vue'
 import ShiftHistoryPage from '../views/app/ShiftHistoryPage.vue'
 import CashFlowPage from '../views/app/CashFlowPage.vue'
 import CashManagementModulePage from '../views/app/CashManagementModulePage.vue'
+import BankTransactionsModulePage from '../views/app/BankTransactionsModulePage.vue'
+import BankTransactionsPage from '../views/app/BankTransactionsPage.vue'
 import CashBookPage from '../views/app/CashBookPage.vue'
 import DailyReportPage from '../views/app/DailyReportPage.vue'
 import CustomersPage from '../views/app/CustomersPage.vue'
@@ -77,6 +79,14 @@ const router = createRouter({
           children: [
             { path: '/pos/cashflow', alias: '/pos/cash-flow', name: 'cash-flow', component: CashFlowPage },
             { path: '/pos/cashbook', alias: '/pos/cash-book', name: 'cash-book', component: CashBookPage }
+          ]
+        },
+        {
+          path: 'bank-transactions',
+          component: BankTransactionsModulePage,
+          meta: { role: 'admin' },
+          children: [
+            { path: '', name: 'bank-transactions-overview', component: BankTransactionsPage }
           ]
         },
 

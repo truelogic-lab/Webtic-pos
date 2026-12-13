@@ -129,6 +129,31 @@ class ExpenseController extends Controller
         }
     }
 
+    public function attachment(Expense $expense)
+    {
+        if (!$expense->attachment_path) {
+            abort(404, 'This expense has no attachment.');
+        }
+
+        $disk = Storage::disk('public');
+
+        if (!$disk->exists($expense->attachment_path)) {
+            abort(404, 'The expense attachment was not found.');
+        }
+
+        $url = $disk->temporaryUrl(
+            $expense->attachment_path,
+            now()->addMinutes(5),
+            [
+                'ResponseContentDisposition' => 'inline',
+            ]
+        );
+
+        return response()->json([
+            'url' => $url,
+        ]);
+    }
+
     public function destroy(Expense $expense)
     {
         $attachmentPath = DB::transaction(function () use ($expense) {
