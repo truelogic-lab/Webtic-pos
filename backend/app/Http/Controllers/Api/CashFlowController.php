@@ -14,11 +14,16 @@ class CashFlowController extends Controller
         $year = $request->query('year', now()->year);
 
         // 1. Total Sales (Income)
-        $totalSales = (float) Order::whereYear('created_at', $year)->sum('total');
+        $totalSales = (float) Order::whereYear('created_at', $year)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->sum('total');
         
         // 2. Total Expenses (Operating + COGS)
         $cogs = (float) \App\Models\OrderItem::whereHas('order', function($q) use ($year) {
-            $q->whereYear('created_at', $year);
+            $q->whereYear('created_at', $year)
+              ->where('status', 'completed')
+              ->whereNotNull('paid_at');
         })->join('menu_items', 'order_items.menu_item_id', '=', 'menu_items.id')
           ->sum(DB::raw('order_items.quantity * menu_items.buying_price'));
         
@@ -27,12 +32,22 @@ class CashFlowController extends Controller
 
         // 3. Cash Balance (Current Cash in Drawer + Bank)
         // For simplicity, we calculate total cash received minus change minus expenses
-        $cashReceived = (float) Order::whereYear('created_at', $year)->sum('cash_received');
-        $changeGiven = (float) Order::whereYear('created_at', $year)->sum('change_amount');
+        $cashReceived = (float) Order::whereYear('created_at', $year)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->where('payment_method', 'cash')
+            ->sum('cash_received');
+        $changeGiven = (float) Order::whereYear('created_at', $year)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
+            ->where('payment_method', 'cash')
+            ->sum('change_amount');
         $cashBalance = $cashReceived - $changeGiven - $operatingExpenses;
 
         // 4. Monthly Data (For Chart)
         $monthlySales = Order::whereYear('created_at', $year)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
             ->select(DB::raw('EXTRACT(MONTH FROM created_at) as month'), DB::raw('SUM(total) as total'))
             ->groupBy('month')->pluck('total', 'month')->toArray();
 
@@ -60,6 +75,8 @@ class CashFlowController extends Controller
 
         // 6. Cash Flow Ledger (Combining Sales and Expenses)
         $salesLedger = Order::whereYear('created_at', $year)
+            ->where('status', 'completed')
+            ->whereNotNull('paid_at')
             ->select('created_at as date', 'reference as description', DB::raw("'Income' as type"), 'total as amount')
             ->get();
         
