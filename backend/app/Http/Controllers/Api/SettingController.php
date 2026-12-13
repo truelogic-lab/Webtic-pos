@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class SettingController extends Controller
 {
@@ -102,4 +103,21 @@ class SettingController extends Controller
 
         return response()->json($settings);
     }
+
+    public function publicOrderQr()
+    {
+        $settings = Setting::firstOrCreate([], []);
+
+        if (!$settings->public_order_token) {
+            $settings->update([
+                'public_order_token' => Str::random(64),
+            ]);
+        }
+
+        return response()->json([
+            'token' => $settings->public_order_token,
+            'url' => url('/order/' . $settings->public_order_token),
+        ]);
+    }
+
 }

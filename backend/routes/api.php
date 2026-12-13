@@ -144,6 +144,7 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
 
     // Tables
     Route::post('/tables', [RestaurantTableController::class, 'store']);
+    Route::get('/tables/{table}/qr', [RestaurantTableController::class, 'qr']);
     Route::post('/tables/{table}', [RestaurantTableController::class, 'update']);
     Route::delete('/tables/{table}', [RestaurantTableController::class, 'destroy']);
     Route::post('/tables/{table}/clear', [RestaurantTableController::class, 'clear']);
@@ -160,6 +161,7 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::apiResource('users', UserController::class)->except(['show']);
 
     // System Settings (only admin can change)
+    Route::get('/settings/public-order-qr', [SettingController::class, 'publicOrderQr']);
     Route::post('/settings', [SettingController::class, 'update']);
     Route::delete('/settings/logo', [SettingController::class, 'destroyLogo']);
 

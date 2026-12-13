@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Models\RestaurantTable;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class RestaurantTableController extends Controller
 {
@@ -79,4 +80,20 @@ class RestaurantTableController extends Controller
         
         return response()->json(['message' => 'Table cleared successfully']);
     }
+
+    public function qr(RestaurantTable $table)
+    {
+        if (!$table->order_token) {
+            $table->update([
+                'order_token' => Str::random(64),
+            ]);
+        }
+
+        return response()->json([
+            'table' => $table->name,
+            'token' => $table->order_token,
+            'url' => url('/order/' . $table->order_token),
+        ]);
+    }
+
 }
