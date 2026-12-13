@@ -64,6 +64,14 @@
               <button v-else class="btn btn-sm btn-light text-primary flex-grow-1" @click="editTable(table)">
                 <i class="ri-edit-line me-1"></i> Edit
               </button>
+              <button
+                class="btn btn-sm btn-light text-primary"
+                type="button"
+                title="Print table ordering QR"
+                @click="showTableQr(table)"
+              >
+                <i class="ri-qr-code-line"></i>
+              </button>
               <button class="btn btn-sm btn-light text-danger" @click="deleteTable(table)"><i class="ri-delete-bin-line"></i></button>
             </div>
           </div>
@@ -77,17 +85,50 @@
 
     </div>
   </div>
+
+    <!-- Table Ordering QR Modal -->
+    <div v-if="selectedQr" class="qr-overlay" @click.self="selectedQr = null">
+      <div class="qr-modal">
+        <button class="qr-close" type="button" @click="selectedQr = null">
+          <i class="ri-close-line"></i>
+        </button>
+
+        <h5 class="fw-bold">{{ selectedQr.name }}</h5>
+        <p class="text-secondary small">
+          Scan this code to open the restaurant menu for this table.
+        </p>
+
+        <img
+          :src="selectedQr.image"
+          :alt="selectedQr.name + ' ordering QR code'"
+          class="table-qr-image"
+        />
+
+        <p class="small text-secondary text-break">{{ selectedQr.url }}</p>
+
+        <div class="d-flex justify-content-center gap-2 flex-wrap">
+          <button class="btn btn-primary" type="button" @click="downloadTableQr">
+            <i class="ri-download-line me-1"></i> Download
+          </button>
+          <button class="btn btn-light border" type="button" @click="printTableQr">
+            <i class="ri-printer-line me-1"></i> Print
+          </button>
+        </div>
+      </div>
+    </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
+import bwipjs from 'bwip-js'
 
 const { showAlert } = useAlert()
 const tables = ref<any[]>([])
 const loading = ref(true)
 const saving = ref(false)
+const selectedQr = ref<any>(null)
 
 const form = reactive({ name: '', capacity: 4 })
 
@@ -104,6 +145,76 @@ const fetchTables = async () => {
 }
 
 onMounted(fetchTables)
+
+
+const showTableQr = async (table: any) => {
+  try {
+    const res = await api.get(`/tables/${table.id}/qr`)
+
+    if (!res.data.token) {
+      throw new Error('The server did not return a QR token.')
+    }
+
+    const url = `${window.location.origin}/order/${res.data.token}`
+
+    const svg = bwipjs.toSVG({
+      bcid: 'qrcode',
+      text: url,
+      scale: 5,
+      padding: 3
+    })
+
+    selectedQr.value = {
+      name: res.data.table || table.name,
+      url,
+      image: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+    }
+  } catch (error: any) {
+    showAlert(
+      error.response?.data?.message || error.message || 'Could not generate table QR.',
+      'danger'
+    )
+  }
+}
+
+const downloadTableQr = () => {
+  if (!selectedQr.value) return
+
+  const link = document.createElement('a')
+  link.href = selectedQr.value.image
+  link.download = `${selectedQr.value.name.replace(/[^a-z0-9_-]/gi, '-')}-ordering-QR.svg`
+  link.click()
+}
+
+const printTableQr = () => {
+  if (!selectedQr.value) return
+
+  const popup = window.open('', '_blank', 'width=500,height=600')
+
+  if (!popup) {
+    showAlert('Allow pop-ups to print the QR code.', 'warning')
+    return
+  }
+
+  const heading = popup.document.createElement('h2')
+  heading.textContent = selectedQr.value.name
+
+  const image = popup.document.createElement('img')
+  image.src = selectedQr.value.image
+  image.style.cssText = 'width:280px;height:280px;max-width:100%'
+
+  const note = popup.document.createElement('p')
+  note.textContent = 'Scan to view the menu and place your order.'
+
+  popup.document.title = 'Table Ordering QR'
+  popup.document.body.style.cssText =
+    'font-family:Arial;text-align:center;padding:30px'
+
+  popup.document.body.append(heading, image, note)
+  popup.document.close()
+  popup.focus()
+  popup.print()
+}
 
 const saveTable = async () => {
   saving.value = true
@@ -287,4 +398,48 @@ h5, h6 {
     --bs-gutter-y: 0.8rem;
   }
 }
+
+.qr-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 30, 38, 0.65);
+}
+
+.qr-modal {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border-radius: 12px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+}
+
+.qr-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: 0;
+  background: transparent;
+  font-size: 1.3rem;
+}
+
+.table-qr-image {
+  display: block;
+  width: 240px;
+  height: 240px;
+  max-width: 100%;
+  margin: 16px auto;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #e5ebee;
+  border-radius: 8px;
+}
+
 </style>
