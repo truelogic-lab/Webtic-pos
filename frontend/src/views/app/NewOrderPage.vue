@@ -329,8 +329,12 @@
 
         <div class="receipt-meta">
           <div><span>Receipt</span><strong>{{ receipt.reference }}</strong></div>
+          <div v-if="receipt.customer_name"><span>Customer</span><strong>{{ receipt.customer_name }}</strong></div>
           <div><span>Date</span><strong>{{ new Date().toLocaleString() }}</strong></div>
-          <div><span>Method</span><strong>{{ receipt.payment_method }}</strong></div>
+          <div>
+            <span>{{ receipt.customer_order_status === 'accepted' ? 'Order status' : 'Method' }}</span>
+            <strong>{{ receipt.customer_order_status === 'accepted' ? 'ACCEPTED - UNPAID' : receipt.payment_method }}</strong>
+          </div>
         </div>
 
         <div class="receipt-divider"></div>
@@ -388,9 +392,11 @@ import { useAlert } from '../../composables/useAlert'
 import { useSettings } from '../../composables/useSettings'
 import { Html5Qrcode } from 'html5-qrcode'
 import bwipjs from 'bwip-js'
+import { useRoute } from 'vue-router'
 
 const { showAlert } = useAlert()
 const { settings } = useSettings()
+const route = useRoute()
 
 const categories = ref<any[]>([])
 const selectedCategory = ref('All')
@@ -485,14 +491,45 @@ const fetchData = async () => {
   finally { fetching.value = false }
 }
 
+const loadAcceptedCustomerOrder = async () => {
+  const orderId = route.query.customerOrderId
+  if (!orderId) return
+
+  try {
+    const response = await api.get(`/customer-orders/${encodeURIComponent(String(orderId))}`)
+    const order = response.data
+
+    receipt.value = {
+      ...order,
+      customer_order_status: order.customer_order_status,
+      payment_method: 'Not paid',
+      items: order.items || []
+    }
+
+    showReceipt.value = true
+  } catch (error: any) {
+    showAlert(
+      error.response?.data?.message || 'Could not load the accepted customer order.',
+      'danger'
+    )
+  }
+}
+
 onMounted(async () => {
   loadOrderQrToken()
 
   const savedCart = localStorage.getItem('webtic_cart')
   if (savedCart) { try { cart.value = JSON.parse(savedCart) } catch (e) { cart.value = [] } }
   fetchData()
+
+  if (route.query.customerOrderId) {
+    await loadAcceptedCustomerOrder()
+  }
+
   await nextTick()
-  barcodeInput.value?.focus()
+  if (!route.query.customerOrderId) {
+    barcodeInput.value?.focus()
+  }
 })
 
 watch(cart, (newVal) => { localStorage.setItem('webtic_cart', JSON.stringify(newVal)) }, { deep: true })

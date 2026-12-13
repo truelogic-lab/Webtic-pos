@@ -77,6 +77,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin,cashier')->group(function () {
         Route::get('/customer-orders', [CustomerOrderController::class, 'index']);
         Route::get('/customer-orders/accepted', [CustomerOrderController::class, 'accepted']);
+        Route::get('/customer-orders/{order}', [CustomerOrderController::class, 'showAccepted']);
         Route::post('/customer-orders/{order}/accept', [CustomerOrderController::class, 'accept']);
         Route::post('/customer-orders/{order}/reject', [CustomerOrderController::class, 'reject']);
         Route::post('/customer-orders/{order}/checkout', [CustomerOrderController::class, 'checkout']);

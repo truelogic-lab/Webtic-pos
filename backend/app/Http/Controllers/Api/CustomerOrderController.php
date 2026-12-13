@@ -34,6 +34,24 @@ class CustomerOrderController extends Controller
             ->get();
     }
 
+    public function showAccepted(Order $order)
+    {
+        if (
+            $order->order_source !== 'qr' ||
+            $order->customer_order_status !== 'accepted' ||
+            $order->status !== 'held' ||
+            $order->paid_at !== null
+        ) {
+            return response()->json([
+                'message' => 'This accepted customer order is not available.',
+            ], 404);
+        }
+
+        return response()->json(
+            $order->load('items.menuItem', 'user')
+        );
+    }
+
     public function accept(Order $order)
     {
         return DB::transaction(function () use ($order) {

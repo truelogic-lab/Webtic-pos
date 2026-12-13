@@ -245,8 +245,10 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
+import { useRouter } from 'vue-router'
 
 const { showAlert } = useAlert()
+const router = useRouter()
 
 const orders = ref<any[]>([])
 const acceptedOrders = ref<any[]>([])
@@ -311,12 +313,16 @@ const acceptOrder = async (order: any) => {
     )
 
     orders.value = orders.value.filter(item => item.id !== order.id)
-    await fetchOrders()
 
     showAlert(
-      response.data?.message || 'Order accepted.',
+      response.data?.message || 'Order accepted. Opening POS receipt...',
       'success'
     )
+
+    await router.push({
+      name: 'new-order',
+      query: { customerOrderId: String(order.id) }
+    })
   } catch (error: any) {
     showAlert(
       error.response?.data?.message || 'Could not accept this order.',
