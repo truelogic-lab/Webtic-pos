@@ -9,6 +9,8 @@ class Setting extends Model
 {
     protected $guarded = [];
 
+    protected $hidden = ['public_order_token'];
+
     protected $appends = ['logo_url'];
 
     public function getLogoUrlAttribute(): ?string

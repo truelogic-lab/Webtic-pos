@@ -6,6 +6,8 @@ class RestaurantTable extends Model
 {
     protected $guarded = [];
 
+    protected $hidden = ['order_token'];
+
     // A table has many orders, linked by the table_number column
     public function orders()
     {
