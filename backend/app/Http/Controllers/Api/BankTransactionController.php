@@ -174,44 +174,69 @@ class BankTransactionController extends Controller
         $data = $request->validate([
             'entry_date' => ['required', 'date'],
             'financial_account_id' => ['required', 'integer', 'exists:financial_accounts,id'],
-            'income_account_id' => ['required', 'integer', 'exists:chart_of_accounts,id'],
-            'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
-            'description' => ['required', 'string', 'max:255'],
             'reference' => ['nullable', 'string', 'max:60'],
-            'notes' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'lines' => ['required', 'array', 'min:1'],
+            'lines.*.account_id' => ['required', 'integer', 'exists:chart_of_accounts,id'],
+            'lines.*.description' => ['required', 'string', 'max:255'],
+            'lines.*.amount' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
         ]);
 
-        $income = DB::table('chart_of_accounts')
-            ->where('id', $data['income_account_id'])
+        $financialLedger = $this->financialLedgerId($data['financial_account_id']);
+
+        $accountIds = collect($data['lines'])
+            ->pluck('account_id')
+            ->unique();
+
+        $revenueAccounts = DB::table('chart_of_accounts')
+            ->whereIn('id', $accountIds)
             ->where('type', 'revenue')
             ->where('is_active', true)
-            ->first();
+            ->get()
+            ->keyBy('id');
 
-        if (!$income) {
+        if ($revenueAccounts->count() !== $accountIds->count()) {
             throw ValidationException::withMessages([
-                'income_account_id' => 'Select an active revenue account.',
+                'lines' => 'Every selected account must be an active revenue account.',
             ]);
         }
+
+        $total = round(collect($data['lines'])->sum(
+            fn ($line) => (float) $line['amount']
+        ), 2);
+
+        if ($total <= 0) {
+            throw ValidationException::withMessages([
+                'lines' => 'The sale total must be greater than zero.',
+            ]);
+        }
+
+        $journalLines = [[
+            'account_id' => $financialLedger,
+            'debit' => $total,
+            'credit' => 0,
+            'description' => 'Sale received',
+        ]];
+
+        foreach ($data['lines'] as $line) {
+            $journalLines[] = [
+                'account_id' => (int) $line['account_id'],
+                'debit' => 0,
+                'credit' => round((float) $line['amount'], 2),
+                'description' => $line['description'],
+            ];
+        }
+
+        $data['amount'] = $total;
+        $data['description'] = 'Sales income';
+        $data['notes'] = $data['notes'] ?? null;
 
         return $this->postTransaction(
             $data,
             'sale',
             $request,
             $journalService,
-            [
-                [
-                    'account_id' => $this->financialLedgerId($data['financial_account_id']),
-                    'debit' => $data['amount'],
-                    'credit' => 0,
-                    'description' => 'Sale received',
-                ],
-                [
-                    'account_id' => $income->id,
-                    'debit' => 0,
-                    'credit' => $data['amount'],
-                    'description' => $data['description'],
-                ],
-            ]
+            $journalLines
         );
     }
 

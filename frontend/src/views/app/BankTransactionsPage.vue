@@ -437,8 +437,12 @@ const validateForm = () => {
   }
 
   if (['Record sale','Expense'].includes(activeForm.value)) {
-    if (!form.moneyAccount || lineTotal.value <= 0 || form.lines.some(line => !line.account)) {
-      showAlert('Select the money account and complete at least one account line with an amount.', 'warning')
+    if (
+      !form.moneyAccount ||
+      lineTotal.value <= 0 ||
+      form.lines.some(line => !line.account || !(Number(line.amount) > 0) || !line.description.trim())
+    ) {
+      showAlert('Select the money account and complete every account, description and amount.', 'warning')
       return false
     }
   }
@@ -460,21 +464,30 @@ const postForm = async (keepOpen = false) => {
   let payload: Record<string, any> = {}
 
   if (activeForm.value === 'Record sale') {
-    if (form.lines.length !== 1) {
-      showAlert('Record one income line at a time for now.', 'warning')
-      return
-    }
-
-    const line = form.lines[0]
     endpoint = '/bank-transactions/sales'
     payload = {
       entry_date: form.date,
       reference: form.reference || null,
       financial_account_id: Number(form.moneyAccount),
-      income_account_id: Number(line.account),
-      amount: Number(line.amount),
-      description: line.description || form.notes || 'Sales income',
-      notes: form.notes || null
+      notes: form.notes || null,
+      lines: form.lines.map(line => ({
+        account_id: Number(line.account),
+        description: line.description,
+        amount: Number(line.amount)
+      }))
+    }
+  } else if (activeForm.value === 'Expense') {
+    endpoint = '/bank-transactions/expenses'
+    payload = {
+      entry_date: form.date,
+      reference: form.reference || null,
+      financial_account_id: Number(form.moneyAccount),
+      notes: form.notes || null,
+      lines: form.lines.map(line => ({
+        account_id: Number(line.account),
+        description: line.description,
+        amount: Number(line.amount)
+      }))
     }
   } else if (activeForm.value === 'Transfer') {
     endpoint = '/bank-transactions/transfers'
@@ -496,11 +509,9 @@ const postForm = async (keepOpen = false) => {
       equity_account_id: Number(form.equityAccount),
       equity_type: form.equityType,
       amount: Number(form.amount),
-      description: form.notes || (
-        form.equityType === 'contribution'
-          ? 'Owner capital contribution'
-          : 'Owner drawing'
-      ),
+      description: form.equityType === 'contribution'
+        ? 'Owner capital contribution'
+        : 'Owner drawing',
       notes: [form.owner, form.notes].filter(Boolean).join(' - ') || null
     }
   } else if (activeForm.value === 'Journal entry') {
@@ -517,9 +528,6 @@ const postForm = async (keepOpen = false) => {
         description: null
       }))
     }
-  } else if (activeForm.value === 'Expense') {
-    showAlert('Expense posting needs its dedicated backend integration. It has not been posted.', 'warning')
-    return
   }
 
   if (!endpoint) return
@@ -529,7 +537,8 @@ const postForm = async (keepOpen = false) => {
   try {
     await api.post(endpoint, payload)
     showAlert('Transaction posted successfully.', 'success')
-    await loadOverview()
+
+    await Promise.all([loadOverview(), loadAccounts()])
 
     if (keepOpen) {
       resetForm()
@@ -544,14 +553,13 @@ const postForm = async (keepOpen = false) => {
       : null
 
     showAlert(
-      firstError || error?.response?.data?.message || 'Unable to post transaction.',
+      String(firstError || error?.response?.data?.message || 'Unable to post transaction.'),
       'danger'
     )
   } finally {
     posting.value = false
   }
 }
-
 const submitForm = () => postForm(false)
 
 const saveAndNew = () => postForm(true)
