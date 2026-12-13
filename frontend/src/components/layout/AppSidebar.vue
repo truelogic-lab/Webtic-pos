@@ -27,6 +27,16 @@
         </li>
 
         <li class="nav-item">
+  <router-link to="/pos/reports" class="nav-link" active-class="active">
+    <i class="ri-bar-chart-box-line"></i><span>Reports</span>
+  </router-link>
+</li>
+<li class="nav-item">
+  <router-link to="/pos/cash-management" class="nav-link" active-class="active">
+    <i class="ri-exchange-funds-line"></i><span>Cash Management</span>
+  </router-link>
+</li>
+<li class="nav-item">
           <router-link to="/pos/neworder" class="nav-link" active-class="active">
             <i class="ri-shopping-cart-2-line"></i><span>Point of Sale</span>
           </router-link>
@@ -135,35 +145,15 @@
             </router-link>
           </li>
 
-          <li class="nav-item">
-            <router-link to="/pos/cashbook" class="nav-link" active-class="active">
-              <i class="ri-safe-2-line"></i><span>Cash In / Cash Out</span>
-            </router-link>
-          </li>
+          
 
-          <li class="nav-item">
-            <router-link to="/pos/cashflow" class="nav-link" active-class="active">
-              <i class="ri-exchange-funds-line"></i><span>Cash Flow</span>
-            </router-link>
-          </li>
+          
 
-          <li class="nav-item">
-            <router-link to="/pos/reports" class="nav-link" active-class="active">
-              <i class="ri-bar-chart-box-line"></i><span>Business Reports</span>
-            </router-link>
-          </li>
+          
 
-          <li class="nav-item">
-            <router-link to="/pos/dailyreport" class="nav-link" active-class="active">
-              <i class="ri-calendar-check-line"></i><span>Daily Report</span>
-            </router-link>
-          </li>
+          
 
-          <li class="nav-item">
-            <router-link to="/pos/balancesheet" class="nav-link" active-class="active">
-              <i class="ri-file-chart-line"></i><span>Balance Sheet</span>
-            </router-link>
-          </li>
+          
 
           <li class="nav-item">
             <router-link to="/pos/recipes" class="nav-link" active-class="active">

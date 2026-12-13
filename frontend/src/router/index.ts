@@ -19,6 +19,7 @@ import OrdersPage from '../views/app/OrdersPage.vue'
 import CustomerOrdersPage from '../views/app/CustomerOrdersPage.vue'
 import MenuItemsPage from '../views/app/MenuItemsPage.vue'
 import ReportsPage from '../views/app/ReportsPage.vue'
+import ReportsModulePage from '../views/app/ReportsModulePage.vue'
 import StaffPage from '../views/app/StaffPage.vue'
 import SettingsPage from '../views/app/SettingsPage.vue'
 import NotificationsPage from '../views/app/NotificationsPage.vue'
@@ -28,6 +29,7 @@ import UnitsPage from '../views/app/UnitsPage.vue'
 import FormulasPage from '../views/app/FormulasPage.vue'
 import ShiftHistoryPage from '../views/app/ShiftHistoryPage.vue'
 import CashFlowPage from '../views/app/CashFlowPage.vue'
+import CashManagementModulePage from '../views/app/CashManagementModulePage.vue'
 import CashBookPage from '../views/app/CashBookPage.vue'
 import DailyReportPage from '../views/app/DailyReportPage.vue'
 import CustomersPage from '../views/app/CustomersPage.vue'
@@ -68,16 +70,31 @@ const router = createRouter({
         { path: 'kitchen', name: 'kitchen', component: KitchenPage },
         { path: 'heldorders', alias: '/pos/held-orders', name: 'held-orders', component: HeldOrdersPage },
         { path: 'shifthistory', alias: '/pos/shift-history', name: 'shift-history', component: ShiftHistoryPage },
-        { path: 'cashflow', alias: '/pos/cash-flow', name: 'cash-flow', component: CashFlowPage, meta: { role: 'admin' } },
-        { path: 'cashbook', alias: '/pos/cash-book', name: 'cash-book', component: CashBookPage, meta: { role: 'admin' } },
-        { path: 'dailyreport', alias: '/pos/daily-report', name: 'daily-report', component: DailyReportPage, meta: { role: 'admin' } },
+        {
+          path: 'cash-management',
+          component: CashManagementModulePage,
+          meta: { role: 'admin' },
+          children: [
+            { path: '/pos/cashflow', alias: '/pos/cash-flow', name: 'cash-flow', component: CashFlowPage },
+            { path: '/pos/cashbook', alias: '/pos/cash-book', name: 'cash-book', component: CashBookPage }
+          ]
+        },
+
         { path: 'orders', name: 'orders', component: OrdersPage, meta: { role: 'admin' } },
         { path: 'customer-orders', name: 'customer-orders', component: CustomerOrdersPage },
         { path: 'menuitems', alias: '/pos/menu', name: 'menu', component: MenuItemsPage, meta: { role: 'admin' } },
         { path: 'inventory', name: 'inventory', component: InventoryPage, meta: { role: 'admin' } },
         { path: 'tables', name: 'tables', component: TablesPage, meta: { role: 'admin' } },
-        { path: 'reports', name: 'reports', component: ReportsPage, meta: { role: 'admin' } },
-        { path: 'balancesheet', alias: '/pos/balance-sheet', name: 'balance-sheet', component: BalanceSheetPage, meta: { role: 'admin' } },
+        {
+          path: 'reports',
+          component: ReportsModulePage,
+          meta: { role: 'admin' },
+          children: [
+            { path: '', name: 'reports', component: ReportsPage },
+            { path: '/pos/dailyreport', alias: '/pos/daily-report', name: 'daily-report', component: DailyReportPage },
+            { path: '/pos/balancesheet', alias: '/pos/balance-sheet', name: 'balance-sheet', component: BalanceSheetPage }
+          ]
+        },
         { path: 'audittrail', alias: '/pos/audit-log', name: 'audit-log', component: AuditLogPage, meta: { role: 'admin' } },
         { path: 'staff', name: 'staff', component: StaffPage, meta: { role: 'admin' } },
         { path: 'settings', name: 'settings', component: SettingsPage, meta: { role: 'admin' } },
