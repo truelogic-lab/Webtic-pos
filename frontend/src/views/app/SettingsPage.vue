@@ -203,7 +203,8 @@ const settings = reactive<any>({
   company_name: '', phone: '', address: '', receipt_footer: '',
   tax_rate: 16, cash_enabled: true, mpesa_enabled: true,
   show_tax: true, show_discount: true, tax_inclusive: true, logo_path: null,
-  receipt_header: '', receipt_show_logo: true, receipt_show_business_info: true,\n  receipt_show_qr: false, receipt_qr_content: ''
+  receipt_header: '', receipt_show_logo: true, receipt_show_business_info: true,
+  receipt_show_qr: false, receipt_qr_content: ''
 })
 
 const loadSettings = async () => {
