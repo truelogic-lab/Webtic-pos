@@ -17,30 +17,28 @@
           </div>
 
           <div class="brand-copy">
-            <span class="brand-label">POINT OF SALE SYSTEM</span>
+            <span class="brand-label">WEBTIC POS</span>
             <h1>{{ settings.company_name || 'Webtic POS' }}</h1>
             <p>
-              Everything your business needs to manage sales,
-              inventory and daily operations.
+              Sales, stock and business management in one place.
             </p>
           </div>
 
           <div class="brand-features">
             <div>
               <i class="ri-shield-check-line"></i>
-              <span>Secure business access</span>
+              <span>Manager and staff access</span>
             </div>
             <div>
               <i class="ri-line-chart-line"></i>
-              <span>Manage your business with confidence</span>
+              <span>Simple daily operations</span>
             </div>
           </div>
         </div>
 
         <div class="brand-footer">
           <span>Powered by Webtic POS</span>
-          <span>Business management made simple</span>
-        </div>
+          </div>
       </aside>
 
       <!-- Login panel -->
@@ -59,9 +57,9 @@
           </div>
 
           <div class="welcome-section">
-            <span class="welcome-label">WELCOME BACK</span>
-            <h2>Sign in to your account</h2>
-            <p>Enter your credentials to continue to your workspace.</p>
+            
+            <h2>Sign in</h2>
+            
           </div>
 
           <!-- Login mode selector -->
@@ -87,12 +85,12 @@
 
           <div class="mode-description">
             <template v-if="loginMode === 'admin'">
-              <h3>Manager access</h3>
-              <p>Sign in using your registered email and password.</p>
+              <h3>Manager</h3>
+              
             </template>
             <template v-else>
-              <h3>Staff access</h3>
-              <p>Enter your four-digit staff passcode.</p>
+              <h3>Staff</h3>
+              
             </template>
           </div>
 
@@ -151,7 +149,7 @@
               :disabled="loading"
             >
               <span v-if="loading" class="spinner-border spinner-border-sm"></span>
-              <span>{{ loading ? 'Signing in...' : 'Sign in to account' }}</span>
+              <span>{{ loading ? 'Signing in...' : 'Sign in' }}</span>
               <i v-if="!loading" class="ri-arrow-right-line"></i>
             </button>
           </form>
@@ -171,7 +169,7 @@
               </div>
 
               <div class="pin-caption">
-                {{ passcode.length }}/4 digits entered
+                {{ passcode.length }}/4
               </div>
             </div>
 
@@ -220,8 +218,7 @@
 
           <div class="security-note">
             <i class="ri-lock-2-line"></i>
-            <span>Your account is protected by secure authentication.</span>
-          </div>
+            </div>
 
         </div>
 
