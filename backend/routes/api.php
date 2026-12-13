@@ -73,12 +73,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders/{id}/resume', [OrderController::class, 'resume']);
     Route::delete('/orders/{id}/cancel', [OrderController::class, 'cancelHeld']);
 
-    // Customer QR orders: staff review
-    Route::get('/customer-orders', [CustomerOrderController::class, 'index']);
-    Route::get('/customer-orders/accepted', [CustomerOrderController::class, 'accepted']);
-    Route::post('/customer-orders/{order}/accept', [CustomerOrderController::class, 'accept']);
-    Route::post('/customer-orders/{order}/reject', [CustomerOrderController::class, 'reject']);
-    Route::post('/customer-orders/{order}/checkout', [CustomerOrderController::class, 'checkout']);
+    // Customer QR orders: admin and cashier only
+    Route::middleware('role:admin,cashier')->group(function () {
+        Route::get('/customer-orders', [CustomerOrderController::class, 'index']);
+        Route::get('/customer-orders/accepted', [CustomerOrderController::class, 'accepted']);
+        Route::post('/customer-orders/{order}/accept', [CustomerOrderController::class, 'accept']);
+        Route::post('/customer-orders/{order}/reject', [CustomerOrderController::class, 'reject']);
+        Route::post('/customer-orders/{order}/checkout', [CustomerOrderController::class, 'checkout']);
+    });
 
     // Kitchen: everyone can see pending orders
     Route::get('/kitchen', [KitchenController::class, 'index']);
