@@ -46,11 +46,16 @@
         <div class="recent-heading">
           <div>
             <h3>Recent postings</h3>
-            <p>Review your latest financial journal entries.</p>
+            <p>Latest financial transactions and journal entries.</p>
           </div>
+          <button class="recent-refresh" type="button" @click="refresh" :disabled="loading">
+            <i class="ri-refresh-line" :class="{ spinning: loading }"></i>
+            Refresh
+          </button>
         </div>
+
         <div class="table-wrap">
-          <table>
+          <table class="postings-table">
             <thead>
               <tr>
                 <th>Date</th>
@@ -62,24 +67,37 @@
             </thead>
             <tbody>
               <tr v-for="posting in recentPostings" :key="posting.id">
-                <td>{{ posting.entry_date }}</td>
-                <td>{{ posting.reference }}</td>
-                <td>{{ posting.source_type }}</td>
-                <td>{{ posting.notes || posting.description }}</td>
-                <td class="amount">{{ format(Number(posting.amount || 0)) }}</td>
+                <td class="posting-date">{{ posting.entry_date || '—' }}</td>
+                <td class="posting-reference">{{ posting.reference || '—' }}</td>
+                <td class="posting-type">
+                  {{ String(posting.source_type || 'Journal').replaceAll('_', ' ') }}
+                </td>
+                <td class="posting-description">
+                  {{ posting.notes || posting.description || '—' }}
+                </td>
+                <td class="amount posting-amount">
+                  {{ format(Number(posting.amount || 0)) }}
+                </td>
               </tr>
-              <tr v-if="!recentPostings.length">
+
+              <tr v-if="loading && !recentPostings.length">
+                <td colspan="5" class="empty">
+                  <i class="ri-loader-4-line spinning"></i>
+                  Loading financial activity...
+                </td>
+              </tr>
+
+              <tr v-else-if="!recentPostings.length">
                 <td colspan="5" class="empty">
                   <i class="ri-file-list-3-line"></i>
-                  <strong>No postings to display</strong>
-                  <span>Journal entries will appear here.</span>
+                  <strong>No postings yet</strong>
+                  <span>Financial transactions will appear here.</span>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
-    </div>
 
     <!-- Transaction modal -->
     <div v-if="activeForm" class="modal-backdrop" @click.self="closeForm">
@@ -626,16 +644,33 @@ onMounted(() => {
 .post-action{display:inline-flex;align-items:center;gap:11px;min-height:53px;padding:0 18px;border:1px solid #a8e5e1;border-radius:10px;background:#e8faf9;color:#0bb5af;font-weight:650}
 .post-action i{font-size:20px}
 .post-action.primary{border-color:#0bbdb7;background:#0bbdb7;color:white}
-.recent-heading p{margin:6px 0 18px;color:#849198;font-size:13px}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;text-align:left}
-th{padding:14px 12px;border-bottom:1px solid #e8edef;color:#75838a;font-size:12px;white-space:nowrap}
+.recent-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:23px}
+.recent-heading h3{margin:0;color:#202d33;font-size:20px;font-weight:750;letter-spacing:-.3px}
+.recent-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:17px}
+.recent-heading h3{margin:0;color:#263238;font-size:18px;font-weight:650;letter-spacing:-.3px}
+.recent-heading p{margin:5px 0 0;color:#899499;font-size:12px}
+.recent-refresh{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border:1px solid #dfe6e7;border-radius:4px;background:#fff;color:#087f91;font-size:12px;font-weight:600}
+.recent-refresh:disabled{opacity:.6;cursor:wait}
+.recent-refresh i{font-size:15px}
+.table-wrap{width:100%;overflow-x:auto}
+.postings-table{width:100%;min-width:680px;border-collapse:collapse;text-align:left}
+.postings-table th{padding:12px 14px;border-bottom:1px solid #e7ebec;background:#fafcfc;color:#899499;font-size:10px;font-weight:700;letter-spacing:.65px;text-transform:uppercase;white-space:nowrap}
+.postings-table td{height:56px;padding:12px 14px;border-bottom:1px solid #edf0f0;color:#536168;font-size:12px;vertical-align:middle}
+.postings-table tbody tr:last-child td{border-bottom:0}
+.postings-table tbody tr:hover{background:#fafcfc}
+.posting-date{color:#7c898e!important;white-space:nowrap}
+.posting-reference{color:#087f91!important;font-size:11px!important;font-weight:650!important;white-space:nowrap}
+.posting-type{text-transform:capitalize;white-space:nowrap}
+.posting-description{max-width:320px;color:#77858a!important;line-height:1.5}
+.posting-amount{color:#35434a!important;font-weight:650!important;font-variant-numeric:tabular-nums;white-space:nowrap}
 .amount{text-align:right}
-.empty{height:165px;text-align:center;color:#87949a}
+.empty{height:145px;text-align:center;color:#899499!important;font-size:12px!important}
 .empty i,.empty strong,.empty span{display:block}
-.empty i{font-size:28px;margin-bottom:8px}
-.empty strong{color:#53636a}
-.empty span{margin-top:6px;font-size:12px}
+.empty i{margin-bottom:8px;color:#9aabad;font-size:25px}
+.empty strong{color:#536168;font-size:13px}
+.empty span{margin-top:5px;color:#899499;font-size:11px}
+.spinning{animation:posting-spin 1s linear infinite}
+@keyframes posting-spin{to{transform:rotate(360deg)}}
 .modal-backdrop{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:18px;background:#10182080}
 .transaction-modal{width:100%;max-width:570px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;border-radius:13px;background:#fff;box-shadow:0 15px 50px #0003}
 .modal-header{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid #e9eeee;background:#e9fbf9}
@@ -673,9 +708,17 @@ th{padding:14px 12px;border-bottom:1px solid #e8edef;color:#75838a;font-size:12p
  .refresh-button{height:56px;padding:0 13px}
  .balances{grid-template-columns:1fr;gap:18px;margin-bottom:37px}
  .balance-card{min-height:180px;padding:38px 39px;border-radius:21px}
- .post-card,.recent-card{padding:28px 20px;border-radius:18px}
+ .post-card,.recent-card{padding:22px 17px;border-radius:5px}
  .post-actions{gap:11px;margin-top:35px}
  .post-action{min-height:54px;padding:0 14px;font-size:14px}
+ .recent-heading{align-items:flex-start}
+ .recent-heading h3{font-size:18px}
+ .recent-heading p{max-width:235px;font-size:12px}
+ .recent-refresh{min-height:36px;padding:0 10px;font-size:11px}
+ .postings-table{min-width:720px}
+ .postings-table th{padding:0 13px}
+ .postings-table td{padding:12px 13px}
+ .recent-footer{font-size:10px}
  .transaction-modal{max-height:94vh}
  .modal-body{padding:15px}
  .journal-line{grid-template-columns:minmax(110px,1fr) minmax(65px,.6fr) minmax(65px,.55fr) 20px;gap:5px}

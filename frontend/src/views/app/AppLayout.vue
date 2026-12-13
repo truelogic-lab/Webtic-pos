@@ -2,9 +2,9 @@
   <div class="d-flex bg-light min-vh-100">
     <AppSidebar :isOpen="sidebarOpen" @close="sidebarOpen = false" @manageRegister="openRegisterModal" />
 
-    <div v-if="sidebarOpen" class="position-fixed top-0 start-0 w-100 h-100 d-lg-none" style="background: rgba(15, 23, 42, 0.5); z-index: 1035;" @click="sidebarOpen = false"></div>
+    <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false"></div>
 
-    <div class="flex-grow-1 d-flex flex-column" style="min-width: 0; transition: margin-left 0.3s ease;" :style="{ marginLeft: isDesktop ? '260px' : '0' }">
+    <div class="flex-grow-1 d-flex flex-column" style="min-width: 0;">
       <AppHeader @toggleSidebar="sidebarOpen = !sidebarOpen" @manageRegister="openRegisterModal" />
       <main class="flex-grow-1">
         <router-view :key="$route.fullPath" />
@@ -122,6 +122,16 @@
 </template>
 
 <style>
+.sidebar-backdrop {
+  position: fixed;
+  top: 64px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1035;
+  background: rgba(15, 23, 42, 0.48);
+}
+
 .register-overlay {
   position: fixed;
   inset: 0;

@@ -209,14 +209,20 @@
 <script setup lang="ts">
 import { useAuth } from '../../composables/useAuth'
 import { useSettings } from '../../composables/useSettings'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
+import { watch } from 'vue'
 
 defineProps<{ isOpen: boolean }>()
-defineEmits(['close', 'manageRegister'])
+const emit = defineEmits(['close', 'manageRegister'])
 
 const router = useRouter()
+const route = useRoute()
 const { currentRole, logout } = useAuth()
 const { settings } = useSettings()
+
+watch(() => route.fullPath, () => {
+  emit('close')
+})
 
 const handleLogout = async () => {
   await logout()
@@ -226,12 +232,17 @@ const handleLogout = async () => {
 
 <style scoped>
 .app-sidebar {
-  width: 260px;
-  height: 100vh;
+  width: min(62vw, 390px);
+  min-width: 280px;
+  max-width: 390px;
+  height: calc(100dvh - 64px);
   position: fixed;
-  inset: 0 auto 0 0;
+  top: 64px;
+  left: 0;
   z-index: 1040;
+  transform: translateX(-105%);
   transition: transform .25s ease;
+  box-shadow: 12px 0 35px rgba(15, 23, 42, .12);
 }
 
 .brand-logo {
@@ -312,16 +323,10 @@ const handleLogout = async () => {
   font-weight: 700;
 }
 
-@media (min-width: 992px) {
+@media (max-width: 480px) {
   .app-sidebar {
-    transform: translateX(0) !important;
+    width: 82vw;
+    min-width: 0;
   }
-}
-
-@media (max-width: 991.98px) {
-  .app-sidebar {
-    transform: translateX(-100%);
-  }
-
 }
 </style>
