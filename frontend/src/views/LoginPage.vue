@@ -83,17 +83,6 @@
             </button>
           </div>
 
-          <div class="mode-description">
-            <template v-if="loginMode === 'admin'">
-              <h3>Manager</h3>
-              
-            </template>
-            <template v-else>
-              <h3>Staff</h3>
-              
-            </template>
-          </div>
-
           <!-- Error message -->
           <div v-if="error" class="login-error" role="alert">
             <i class="ri-error-warning-line"></i>
@@ -215,10 +204,6 @@
               </button>
             </div>
           </form>
-
-          <div class="security-note">
-            <i class="ri-lock-2-line"></i>
-            </div>
 
         </div>
 
@@ -505,7 +490,7 @@ const handleStaffLogin = async () => {
   background: #f0f7f8;
   border-radius: 12px;
   gap: 5px;
-  margin-bottom: 29px;
+  margin-bottom: 22px;
 }
 
 .login-tabs button {
