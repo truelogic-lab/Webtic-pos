@@ -47,6 +47,10 @@
 
         <!-- Current shift -->
         <section class="shift-section">
+          <svg class="register-edge-animation" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+            <rect class="register-edge-track" x="2" y="2" width="996" height="296" rx="16" pathLength="1" />
+            <rect class="register-edge-segment" x="2" y="2" width="996" height="296" rx="16" pathLength="1" />
+          </svg>
           <div class="section-heading">
             <div>
               <p class="eyebrow">CASH REGISTER</p>
@@ -1685,4 +1689,58 @@ onUnmounted(() => {
   border-radius: 0;
 }
 
-</style>
+
+/* Animated cash register border */
+.shift-section {
+  position: relative;
+  isolation: isolate;
+}
+
+.register-edge-animation {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.register-edge-track,
+.register-edge-segment {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.register-edge-track {
+  stroke: rgba(8, 145, 168, 0.13);
+  stroke-width: 1.4;
+}
+
+.register-edge-segment {
+  stroke: #0891a8;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.25 0.75;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 3px rgba(8, 145, 168, 0.45));
+  animation: register-edge-flow 3s linear infinite;
+}
+
+.shift-section > :not(.register-edge-animation) {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes register-edge-flow {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .register-edge-segment {
+    animation: none;
+  }
+}
+\n</style>
