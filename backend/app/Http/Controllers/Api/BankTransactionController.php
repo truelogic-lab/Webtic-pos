@@ -215,6 +215,109 @@ class BankTransactionController extends Controller
         );
     }
 
+    public function postExpenses(Request $request, JournalService $journalService)
+    {
+        $data = $request->validate([
+            'entry_date' => ['required', 'date'],
+            'financial_account_id' => ['required', 'integer', 'exists:financial_accounts,id'],
+            'reference' => ['nullable', 'string', 'max:60'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'lines' => ['required', 'array', 'min:1'],
+            'lines.*.account_id' => ['required', 'integer', 'distinct', 'exists:chart_of_accounts,id'],
+            'lines.*.description' => ['required', 'string', 'max:255'],
+            'lines.*.amount' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
+        ]);
+
+        $financialAccount = DB::table('financial_accounts')
+            ->where('id', $data['financial_account_id'])
+            ->where('is_active', true)
+            ->first();
+
+        if (!$financialAccount || !in_array($financialAccount->account_type, ['cash', 'mpesa', 'bank'], true)) {
+            throw ValidationException::withMessages([
+                'financial_account_id' => 'Select an active cash, M-Pesa or bank account for this expense.',
+            ]);
+        }
+
+        $accountIds = collect($data['lines'])->pluck('account_id')->unique();
+
+        $expenseAccounts = DB::table('chart_of_accounts')
+            ->whereIn('id', $accountIds)
+            ->where('type', 'expense')
+            ->where('is_active', true)
+            ->get()
+            ->keyBy('id');
+
+        if ($expenseAccounts->count() !== $accountIds->count()) {
+            throw ValidationException::withMessages([
+                'lines' => 'Every selected account must be an active expense account.',
+            ]);
+        }
+
+        $result = DB::transaction(function () use (
+            $data,
+            $financialAccount,
+            $expenseAccounts,
+            $journalService,
+            $request
+        ) {
+            $created = [];
+
+            foreach ($data['lines'] as $line) {
+                $account = $expenseAccounts->get($line['account_id']);
+                $amount = round((float) $line['amount'], 2);
+
+                $expense = \App\Models\Expense::create([
+                    'title' => $line['description'],
+                    'category' => $account->name,
+                    'description' => $data['notes'] ?? null,
+                    'amount' => $amount,
+                    'date' => $data['entry_date'],
+                    'payment_method' => $financialAccount->account_type,
+                    'created_by' => $request->user()->id,
+                    'icon' => 'ri-wallet-line',
+                ]);
+
+                $journal = $journalService->post([
+                    'entry_date' => $data['entry_date'],
+                    'description' => 'Expense: ' . $line['description'],
+                    'source_type' => 'expense',
+                    'source_id' => $expense->id,
+                    'notes' => trim(
+                        (($data['reference'] ?? '') ? 'Reference: ' . $data['reference'] . '. ' : '') .
+                        ($data['notes'] ?? '')
+                    ) ?: null,
+                    'lines' => [
+                        [
+                            'account_id' => (int) $account->id,
+                            'debit' => $amount,
+                            'credit' => 0,
+                            'description' => $line['description'],
+                        ],
+                        [
+                            'account_id' => (int) $financialAccount->account_id,
+                            'debit' => 0,
+                            'credit' => $amount,
+                            'description' => 'Paid from ' . $financialAccount->name,
+                        ],
+                    ],
+                ], $request->user()->id);
+
+                $created[] = [
+                    'expense' => $expense,
+                    'journal' => $journal,
+                ];
+            }
+
+            return $created;
+        });
+
+        return response()->json([
+            'message' => 'Expenses posted successfully.',
+            'data' => $result,
+        ], 201);
+    }
+
     public function transfer(Request $request, JournalService $journalService)
     {
         $data = $request->validate([

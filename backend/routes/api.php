@@ -137,6 +137,7 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::get('/chart-of-accounts', [BankTransactionController::class, 'chartOfAccounts']);
     Route::get('/daily-journal', [BankTransactionController::class, 'dailyJournal']);
 
+    Route::post('/bank-transactions/expenses', [BankTransactionController::class, 'postExpenses']);
     Route::post('/bank-transactions/sales', [BankTransactionController::class, 'postSale']);
     Route::post('/bank-transactions/transfers', [BankTransactionController::class, 'transfer']);
     Route::post('/bank-transactions/owner-equity', [BankTransactionController::class, 'ownerEquity']);
