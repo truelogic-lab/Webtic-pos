@@ -10,6 +10,7 @@ import AboutPage from '../views/AboutPage.vue'
 import LoginPage from '../views/LoginPage.vue'
 import SignUpPage from '../views/SignUpPage.vue'
 import ForgotPasswordPage from '../views/ForgotPasswordPage.vue'
+import PublicOrderPage from '../views/PublicOrderPage.vue'
 
 import AppLayout from '../views/app/AppLayout.vue'
 import DashboardPage from '../views/app/DashboardPage.vue'
@@ -55,6 +56,7 @@ const router = createRouter({
     { path: '/login', name: 'login', component: LoginPage },
     { path: '/signup', name: 'signup', component: SignUpPage },
     { path: '/forgotpassword', alias: '/forgot-password', name: 'forgot-password', component: ForgotPasswordPage },
+    { path: '/order/:token', name: 'public-order', component: PublicOrderPage },
     
     {
       path: '/pos',
