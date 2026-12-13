@@ -10,10 +10,7 @@
       </header>
 
       <div class="toolbar">
-        <select v-model="branch" aria-label="Branch">
-          <option value="all">All branches</option>
-          <option value="main">Main Branch</option>
-        </select>
+        <CustomSelect v-model="branch" :options="branchOptions" placeholder="Select branch" :searchable="false" />
         <button class="refresh-button" @click="refresh">
           <i class="ri-refresh-line"></i> Refresh
         </button>
@@ -112,12 +109,7 @@
         <form class="modal-body" @submit.prevent="submitForm">
           <template v-if="activeForm === 'Record sale'">
             <label>Receive into
-              <select v-model="form.moneyAccount" required>
-                <option value="">Select account</option>
-                <option v-for="account in moneyAccounts" :key="account.id" :value="String(account.id)">
-                  {{ account.name }}
-                </option>
-              </select>
+              <CustomSelect v-model="form.moneyAccount" :options="moneyAccountOptions" placeholder="Select money account" :searchable="true" />
             </label>
             <label>Sale date
               <input v-model="form.date" type="date" required>
@@ -130,12 +122,7 @@
               <span>Income account · Description · Amount</span>
             </div>
             <div v-for="(line, index) in form.lines" :key="index" class="journal-line">
-              <select v-model="line.account">
-                <option value="">Income account</option>
-                <option v-for="account in revenueAccounts" :key="account.id" :value="String(account.id)">
-                  {{ accountLabel(account) }}
-                </option>
-              </select>
+              <CustomSelect v-model="line.account" :options="revenueAccountOptions" placeholder="Income account" :searchable="true" />
               <input v-model="line.description" placeholder="Description">
               <input v-model="line.amount" type="number" min="0" step="0.01" placeholder="Amount">
               <button v-if="form.lines.length > 1" type="button" class="remove-line" @click="removeLine(index)">×</button>
@@ -145,12 +132,7 @@
 
           <template v-else-if="activeForm === 'Expense'">
             <label>Pay from
-              <select v-model="form.moneyAccount" required>
-                <option value="">Select account</option>
-                <option v-for="account in moneyAccounts" :key="account.id" :value="String(account.id)">
-                  {{ account.name }}
-                </option>
-              </select>
+              <CustomSelect v-model="form.moneyAccount" :options="moneyAccountOptions" placeholder="Select money account" :searchable="true" />
             </label>
             <label>Expense date
               <input v-model="form.date" type="date" required>
@@ -163,12 +145,7 @@
               <span>Expense account · Description · Amount</span>
             </div>
             <div v-for="(line, index) in form.lines" :key="index" class="journal-line">
-              <select v-model="line.account">
-                <option value="">Expense account</option>
-                <option v-for="account in expenseAccounts" :key="account.id" :value="String(account.id)">
-                  {{ accountLabel(account) }}
-                </option>
-              </select>
+              <CustomSelect v-model="line.account" :options="expenseAccountOptions" placeholder="Expense account" :searchable="true" />
               <input v-model="line.description" placeholder="Description">
               <input v-model="line.amount" type="number" min="0" step="0.01" placeholder="Amount">
               <button v-if="form.lines.length > 1" type="button" class="remove-line" @click="removeLine(index)">×</button>
@@ -190,48 +167,25 @@
               <input v-model="form.reference" placeholder="Reference number">
             </label>
             <label>From
-              <select v-model="form.fromAccount" required>
-                <option value="">Money account</option>
-                <option v-for="account in moneyAccounts" :key="account.id" :value="String(account.id)">
-                  {{ account.name }}
-                </option>
-              </select>
+              <CustomSelect v-model="form.fromAccount" :options="moneyAccountOptions" placeholder="Select money account" :searchable="true" />
             </label>
             <label>To
-              <select v-model="form.toAccount" required>
-                <option value="">Money account</option>
-                <option v-for="account in moneyAccounts" :key="account.id" :value="String(account.id)">
-                  {{ account.name }}
-                </option>
-              </select>
+              <CustomSelect v-model="form.toAccount" :options="moneyAccountOptions" placeholder="Select money account" :searchable="true" />
             </label>
           </template>
 
           <template v-else-if="activeForm === 'Owner equity'">
             <label>Transaction type
-              <select v-model="form.equityType" required>
-                <option value="contribution">Capital contribution (money in)</option>
-                <option value="draw">Owner draw (money out)</option>
-              </select>
+              <CustomSelect v-model="form.equityType" :options="equityTypeOptions" placeholder="Select transaction type" :searchable="false" />
             </label>
             <label>Owner / partner
               <input v-model="form.owner" placeholder="Owner or partner name">
             </label>
             <label>Bank / cash account
-              <select v-model="form.moneyAccount" required>
-                <option value="">Select account</option>
-                <option v-for="account in moneyAccounts" :key="account.id" :value="String(account.id)">
-                  {{ account.name }}
-                </option>
-              </select>
+              <CustomSelect v-model="form.moneyAccount" :options="moneyAccountOptions" placeholder="Select money account" :searchable="true" />
             </label>
             <label>Equity account
-              <select v-model="form.equityAccount" required>
-                <option value="">Select equity account</option>
-                <option v-for="account in equityAccounts" :key="account.id" :value="String(account.id)">
-                  {{ accountLabel(account) }}
-                </option>
-              </select>
+              <CustomSelect v-model="form.equityAccount" :options="equityAccountOptions" placeholder="Select equity account" :searchable="true" />
             </label>
             <label>Amount
               <input v-model="form.amount" type="number" min="0.01" step="0.01" required>
@@ -253,12 +207,7 @@
               <span>Account · Debit · Credit</span>
             </div>
             <div v-for="(line, index) in form.lines" :key="index" class="journal-line journal-entry-line">
-              <select v-model="line.account">
-                <option value="">Select account</option>
-                <option v-for="account in chartAccounts" :key="account.id" :value="String(account.id)">
-                  {{ accountLabel(account) }}
-                </option>
-              </select>
+              <CustomSelect v-model="line.account" :options="chartAccountOptions" placeholder="Select account" :searchable="true" />
               <input v-model="line.debit" type="number" min="0" step="0.01" placeholder="Debit">
               <input v-model="line.credit" type="number" min="0" step="0.01" placeholder="Credit">
               <button v-if="form.lines.length > 2" type="button" class="remove-line" @click="removeLine(index)">×</button>
@@ -314,6 +263,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, onMounted } from 'vue'
+import CustomSelect from '../../components/ui/CustomSelect.vue'
 import api from '../../services/api'
 import { useAlert } from '../../composables/useAlert'
 
@@ -370,6 +320,51 @@ const loadAccounts = async () => {
 
 const accountLabel = (account: any) =>
   `${account.code} — ${account.name}`
+
+const moneyAccountOptions = computed(() =>
+  moneyAccounts.value.map(account => ({
+    label: account.name,
+    value: String(account.id)
+  }))
+)
+
+const revenueAccountOptions = computed(() =>
+  revenueAccounts.value.map(account => ({
+    label: accountLabel(account),
+    value: String(account.id)
+  }))
+)
+
+const expenseAccountOptions = computed(() =>
+  expenseAccounts.value.map(account => ({
+    label: accountLabel(account),
+    value: String(account.id)
+  }))
+)
+
+const equityAccountOptions = computed(() =>
+  equityAccounts.value.map(account => ({
+    label: accountLabel(account),
+    value: String(account.id)
+  }))
+)
+
+const chartAccountOptions = computed(() =>
+  chartAccounts.value.map(account => ({
+    label: accountLabel(account),
+    value: String(account.id)
+  }))
+)
+
+const branchOptions = [
+  { label: 'All branches', value: 'all' },
+  { label: 'Main Branch', value: 'main' }
+]
+
+const equityTypeOptions = [
+  { label: 'Capital contribution (money in)', value: 'contribution' },
+  { label: 'Owner draw (money out)', value: 'draw' }
+]
 
 const actions = [
   { name: 'Record sale', icon: 'ri-money-dollar-circle-line' },
