@@ -366,6 +366,12 @@
           <small>Scan for more information</small>
         </div>
 
+        <div v-if="receiptOrderQrImage" class="receipt-qr">
+          <img :src="receiptOrderQrImage" alt="Customer ordering QR code" />
+          <strong>Order again by scanning</strong>
+          <small>Scan to view our menu and place an order.</small>
+        </div>
+
         <div class="receipt-actions">
           <button @click="showReceipt = false">Close</button>
           <button @click="printReceipt">Print receipt</button>
@@ -400,6 +406,7 @@ const loading = ref(false)
 const holding = ref(false)
 const showReceipt = ref(false)
 const receipt = ref<any>({})
+const orderQrToken = ref('')
 
 const receiptQrImage = computed(() => {
   if (!settings.receipt_show_qr) return ''
@@ -424,6 +431,36 @@ const receiptQrImage = computed(() => {
     return ''
   }
 })
+
+const receiptOrderQrImage = computed(() => {
+  if (!settings.receipt_show_qr || !orderQrToken.value) return ''
+
+  const url = `${window.location.origin}/order/${orderQrToken.value}`
+
+  try {
+    const svg = bwipjs.toSVG({
+      bcid: 'qrcode',
+      text: url,
+      scale: 3,
+      padding: 2
+    })
+
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  } catch (error) {
+    console.error('Ordering QR generation failed:', error)
+    return ''
+  }
+})
+
+const loadOrderQrToken = async () => {
+  try {
+    const res = await api.get('/settings/order-token')
+    orderQrToken.value = res.data.token || ''
+  } catch (error) {
+    console.error('Could not load customer ordering QR token:', error)
+  }
+}
+
 const tables = ref<any[]>([])
 const tableNumber = ref('Takeaway')
 const tableDropdownOpen = ref(false)
@@ -449,6 +486,8 @@ const fetchData = async () => {
 }
 
 onMounted(async () => {
+  loadOrderQrToken()
+
   const savedCart = localStorage.getItem('webtic_cart')
   if (savedCart) { try { cart.value = JSON.parse(savedCart) } catch (e) { cart.value = [] } }
   fetchData()
