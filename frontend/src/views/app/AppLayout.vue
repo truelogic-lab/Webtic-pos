@@ -24,6 +24,103 @@
           </div>
         </template>
 
+
+
+
+        <template v-else-if="!register">
+          <div class="register-dialog-header">
+            <h4>Open the register</h4>
+            <button type="button" class="register-close" @click="showRegisterModal = false">×</button>
+          </div>
+
+          <div class="register-dialog-body">
+            <p class="register-description">
+              Count the cash in the drawer, then open the shift.
+              Cash sales after this count toward expected cash.
+            </p>
+
+            <label class="register-label">Opening cash</label>
+            <div class="register-input">
+              <span>KSh</span>
+              <input
+                type="number"
+                v-model.number="openingFloat"
+                placeholder="0"
+                min="1"
+              />
+            </div>
+
+            <button
+              class="register-primary"
+              @click="submitOpen"
+              :disabled="!openingFloat || openingFloat <= 0 || openingReg"
+            >
+              {{ openingReg ? 'Opening register...' : 'Open register' }}
+            </button>
+
+            <button class="register-secondary" @click="showRegisterModal = false">
+              Cancel
+            </button>
+          </div>
+        </template>
+
+        <template v-else>
+          <div class="register-dialog-header">
+            <h4>Close the register</h4>
+            <button type="button" class="register-close" @click="showRegisterModal = false">×</button>
+          </div>
+
+          <div class="register-dialog-body">
+            <p class="register-description">
+              Expected cash is {{ 'KSh ' + formatCurrency(register.expected_cash) }}.
+              Count the drawer and save the difference.
+            </p>
+
+            <label class="register-label">Counted cash</label>
+            <div class="register-input">
+              <span>KSh</span>
+              <input
+                type="number"
+                v-model.number="closingCash"
+                placeholder="0"
+                min="0"
+              />
+            </div>
+
+            <div
+              v-if="closingCash !== null"
+              class="register-difference"
+              :class="getDifferenceClass()"
+            >
+              <div>
+                <strong>{{ getDifferenceLabel() }}</strong>
+                <small>
+                  {{ difference > 0 ? 'More cash than expected' : difference < 0 ? 'Less cash than expected' : 'Perfect match!' }}
+                </small>
+              </div>
+              <strong>
+                {{ difference > 0 ? '+' : '' }}KSh {{ formatCurrency(difference) }}
+              </strong>
+            </div>
+
+            <button
+              class="register-primary register-danger"
+              @click="submitClose"
+              :disabled="closingCash === null || closingCash < 0 || closingReg"
+            >
+              {{ closingReg ? 'Closing register...' : 'Close and save the count' }}
+            </button>
+
+            <button class="register-secondary" @click="showRegisterModal = false">
+              Cancel
+            </button>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style>
 .register-overlay {
   position: fixed;
@@ -203,102 +300,6 @@
   }
 }
 </style>
-
-
-        <template v-else-if="!register">
-          <div class="register-dialog-header">
-            <h4>Open the register</h4>
-            <button type="button" class="register-close" @click="showRegisterModal = false">×</button>
-          </div>
-
-          <div class="register-dialog-body">
-            <p class="register-description">
-              Count the cash in the drawer, then open the shift.
-              Cash sales after this count toward expected cash.
-            </p>
-
-            <label class="register-label">Opening cash</label>
-            <div class="register-input">
-              <span>KSh</span>
-              <input
-                type="number"
-                v-model.number="openingFloat"
-                placeholder="0"
-                min="1"
-              />
-            </div>
-
-            <button
-              class="register-primary"
-              @click="submitOpen"
-              :disabled="!openingFloat || openingFloat <= 0 || openingReg"
-            >
-              {{ openingReg ? 'Opening register...' : 'Open register' }}
-            </button>
-
-            <button class="register-secondary" @click="showRegisterModal = false">
-              Cancel
-            </button>
-          </div>
-        </template>
-
-        <template v-else>
-          <div class="register-dialog-header">
-            <h4>Close the register</h4>
-            <button type="button" class="register-close" @click="showRegisterModal = false">×</button>
-          </div>
-
-          <div class="register-dialog-body">
-            <p class="register-description">
-              Expected cash is {{ 'KSh ' + formatCurrency(register.expected_cash) }}.
-              Count the drawer and save the difference.
-            </p>
-
-            <label class="register-label">Counted cash</label>
-            <div class="register-input">
-              <span>KSh</span>
-              <input
-                type="number"
-                v-model.number="closingCash"
-                placeholder="0"
-                min="0"
-              />
-            </div>
-
-            <div
-              v-if="closingCash !== null"
-              class="register-difference"
-              :class="getDifferenceClass()"
-            >
-              <div>
-                <strong>{{ getDifferenceLabel() }}</strong>
-                <small>
-                  {{ difference > 0 ? 'More cash than expected' : difference < 0 ? 'Less cash than expected' : 'Perfect match!' }}
-                </small>
-              </div>
-              <strong>
-                {{ difference > 0 ? '+' : '' }}KSh {{ formatCurrency(difference) }}
-              </strong>
-            </div>
-
-            <button
-              class="register-primary register-danger"
-              @click="submitClose"
-              :disabled="closingCash === null || closingCash < 0 || closingReg"
-            >
-              {{ closingReg ? 'Closing register...' : 'Close and save the count' }}
-            </button>
-
-            <button class="register-secondary" @click="showRegisterModal = false">
-              Cancel
-            </button>
-          </div>
-        </template>
-      </div>
-    </div>
-    </div>
-  </div>
-</template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
