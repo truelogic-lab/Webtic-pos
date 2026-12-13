@@ -94,9 +94,9 @@
             <label>Receive into
               <select v-model="form.moneyAccount" required>
                 <option value="">Select account</option>
-                <option>Cash at Hand</option>
-                <option>Mobile Money</option>
-                <option>Bank</option>
+                <option v-for="account in moneyAccounts" :key="account.id" :value="String(account.id)">
+                  {{ account.name }}
+                </option>
               </select>
             </label>
             <label>Sale date
@@ -112,8 +112,9 @@
             <div v-for="(line, index) in form.lines" :key="index" class="journal-line">
               <select v-model="line.account">
                 <option value="">Income account</option>
-                <option>4100 — Sales Revenue</option>
-                <option>4200 — Other Income</option>
+                <option v-for="account in revenueAccounts" :key="account.id" :value="String(account.id)">
+                  {{ accountLabel(account) }}
+                </option>
               </select>
               <input v-model="line.description" placeholder="Description">
               <input v-model="line.amount" type="number" min="0" step="0.01" placeholder="Amount">
@@ -126,9 +127,9 @@
             <label>Pay from
               <select v-model="form.moneyAccount" required>
                 <option value="">Select account</option>
-                <option>Cash at Hand</option>
-                <option>Mobile Money</option>
-                <option>Bank</option>
+                <option v-for="account in moneyAccounts" :key="account.id" :value="String(account.id)">
+                  {{ account.name }}
+                </option>
               </select>
             </label>
             <label>Expense date
@@ -144,10 +145,9 @@
             <div v-for="(line, index) in form.lines" :key="index" class="journal-line">
               <select v-model="line.account">
                 <option value="">Expense account</option>
-                <option>6100 — Rent Expense</option>
-                <option>6200 — Utilities</option>
-                <option>6300 — Salaries</option>
-                <option>6900 — Other Expenses</option>
+                <option v-for="account in expenseAccounts" :key="account.id" :value="String(account.id)">
+                  {{ accountLabel(account) }}
+                </option>
               </select>
               <input v-model="line.description" placeholder="Description">
               <input v-model="line.amount" type="number" min="0" step="0.01" placeholder="Amount">
@@ -172,17 +172,17 @@
             <label>From
               <select v-model="form.fromAccount" required>
                 <option value="">Money account</option>
-                <option>Cash at Hand</option>
-                <option>Mobile Money</option>
-                <option>Bank</option>
+                <option v-for="account in moneyAccounts" :key="account.id" :value="String(account.id)">
+                  {{ account.name }}
+                </option>
               </select>
             </label>
             <label>To
               <select v-model="form.toAccount" required>
                 <option value="">Money account</option>
-                <option>Cash at Hand</option>
-                <option>Mobile Money</option>
-                <option>Bank</option>
+                <option v-for="account in moneyAccounts" :key="account.id" :value="String(account.id)">
+                  {{ account.name }}
+                </option>
               </select>
             </label>
           </template>
@@ -200,16 +200,17 @@
             <label>Bank / cash account
               <select v-model="form.moneyAccount" required>
                 <option value="">Select account</option>
-                <option>Cash at Hand</option>
-                <option>Mobile Money</option>
-                <option>Bank</option>
+                <option v-for="account in moneyAccounts" :key="account.id" :value="String(account.id)">
+                  {{ account.name }}
+                </option>
               </select>
             </label>
             <label>Equity account
               <select v-model="form.equityAccount" required>
                 <option value="">Select equity account</option>
-                <option>3100 — Owner's Equity</option>
-                <option>3200 — Owner Drawings</option>
+                <option v-for="account in equityAccounts" :key="account.id" :value="String(account.id)">
+                  {{ accountLabel(account) }}
+                </option>
               </select>
             </label>
             <label>Amount
@@ -234,13 +235,9 @@
             <div v-for="(line, index) in form.lines" :key="index" class="journal-line journal-entry-line">
               <select v-model="line.account">
                 <option value="">Select account</option>
-                <option>1000 — Assets</option>
-                <option>1100 — Cash at Hand</option>
-                <option>1200 — Bank</option>
-                <option>2100 — Liabilities</option>
-                <option>3100 — Owner's Equity</option>
-                <option>4100 — Sales Revenue</option>
-                <option>6900 — Expenses</option>
+                <option v-for="account in chartAccounts" :key="account.id" :value="String(account.id)">
+                  {{ accountLabel(account) }}
+                </option>
               </select>
               <input v-model="line.debit" type="number" min="0" step="0.01" placeholder="Debit">
               <input v-model="line.credit" type="number" min="0" step="0.01" placeholder="Credit">
@@ -314,6 +311,42 @@ const balances = ref([
 
 const recentPostings = ref<any[]>([])
 const loading = ref(false)
+
+const moneyAccounts = ref<any[]>([])
+const chartAccounts = ref<any[]>([])
+
+const revenueAccounts = computed(() =>
+  chartAccounts.value.filter(account => account.type === 'revenue')
+)
+const expenseAccounts = computed(() =>
+  chartAccounts.value.filter(account => account.type === 'expense')
+)
+const equityAccounts = computed(() =>
+  chartAccounts.value.filter(account => account.type === 'equity')
+)
+
+const loadAccounts = async () => {
+  try {
+    const [financialResponse, chartResponse] = await Promise.all([
+      api.get('/financial-accounts'),
+      api.get('/chart-of-accounts', { params: { active: true } })
+    ])
+
+    moneyAccounts.value = (financialResponse.data?.data || [])
+      .filter((account: any) => account.is_active)
+
+    chartAccounts.value = (chartResponse.data?.data || [])
+      .filter((account: any) => account.is_active)
+  } catch (error: any) {
+    showAlert(
+      error?.response?.data?.message || 'Unable to load financial accounts.',
+      'danger'
+    )
+  }
+}
+
+const accountLabel = (account: any) =>
+  `${account.code} — ${account.name}`
 
 const actions = [
   { name: 'Record sale', icon: 'ri-money-dollar-circle-line' },
@@ -464,7 +497,10 @@ const loadOverview = async () => {
 
 const refresh = () => loadOverview()
 
-onMounted(loadOverview)
+onMounted(() => {
+  loadOverview()
+  loadAccounts()
+})
 </script>
 
 <style scoped>
