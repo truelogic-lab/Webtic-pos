@@ -12,99 +12,290 @@
     </div>
 
     <!-- Manage Register Modal -->
-    <div v-if="showRegisterModal" class="modal fade show d-block" style="background: rgba(15,23,42,0.6); z-index: 1060;" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered modal-md">
-        <div class="modal-content border-0 shadow-none rounded-0 bg-body">
-          
-          <div class="modal-header border-bottom p-4 bg-transparent rounded-0">
-            <div>
-              <h5 class="fw-bold mb-1"><i class="ri-wallet-3-line me-2 text-primary"></i>Cash Drawer</h5>
-              <p class="text-secondary small mb-0" v-if="register">Shift active since {{ formatTime(register.opened_at) }}</p>
-              <p class="text-secondary small mb-0" v-else>No shift currently open</p>
-            </div>
-            <button type="button" class="btn-close" @click="showRegisterModal = false"></button>
+    <div
+      v-if="showRegisterModal"
+      class="register-overlay"
+      @click.self="showRegisterModal = false"
+    >
+      <div class="register-dialog">
+        <template v-if="registerLoading">
+          <div class="text-center py-5">
+            <div class="spinner-border text-primary"></div>
+          </div>
+        </template>
+
+<style>
+.register-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  background: rgba(0, 0, 0, .48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.register-dialog {
+  width: 100%;
+  max-width: 640px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .2);
+  overflow: hidden;
+}
+
+.register-dialog-header {
+  min-height: 82px;
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.register-dialog-header h4 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #17212b;
+}
+
+.register-close {
+  border: 0;
+  background: transparent;
+  color: #777;
+  font-size: 32px;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.register-dialog-body {
+  padding: 28px;
+}
+
+.register-description {
+  color: #737b83;
+  font-size: 16px;
+  line-height: 1.55;
+  text-align: center;
+  margin: 0 0 26px;
+}
+
+.register-label {
+  display: block;
+  color: #202a33;
+  font-size: 16px;
+  font-weight: 650;
+  margin-bottom: 9px;
+}
+
+.register-input {
+  display: flex;
+  align-items: center;
+  min-height: 66px;
+  border: 1px solid #dfe4e8;
+  border-radius: 13px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+
+.register-input span {
+  padding: 0 16px;
+  color: #59636d;
+  font-weight: 650;
+  border-right: 1px solid #e3e7ea;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  background: #f8fafb;
+}
+
+.register-input input {
+  width: 100%;
+  min-width: 0;
+  height: 64px;
+  padding: 0 18px;
+  border: 0;
+  outline: none;
+  color: #202a33;
+  font-size: 22px;
+  font-weight: 600;
+  background: #fff;
+}
+
+.register-primary,
+.register-secondary {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  transition: .15s ease;
+}
+
+.register-primary {
+  color: #fff;
+  background: #0bbdb7;
+  border: 1px solid #0bbdb7;
+  margin-bottom: 12px;
+}
+
+.register-primary:hover:not(:disabled) {
+  background: #079f9a;
+}
+
+.register-primary:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.register-danger {
+  background: #0bbdb7;
+  border-color: #0bbdb7;
+}
+
+.register-secondary {
+  color: #0aa9a4;
+  background: #eafafa;
+  border: 1px solid #b9e9e7;
+}
+
+.register-difference {
+  padding: 14px;
+  border-radius: 10px;
+  margin: -8px 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.register-difference small {
+  display: block;
+  margin-top: 4px;
+}
+
+@media (max-width: 600px) {
+  .register-overlay {
+    padding: 14px;
+  }
+
+  .register-dialog {
+    border-radius: 15px;
+  }
+
+  .register-dialog-header {
+    padding: 20px;
+  }
+
+  .register-dialog-header h4 {
+    font-size: 21px;
+  }
+
+  .register-dialog-body {
+    padding: 22px 20px;
+  }
+
+  .register-description {
+    font-size: 15px;
+  }
+}
+</style>
+
+
+        <template v-else-if="!register">
+          <div class="register-dialog-header">
+            <h4>Open the register</h4>
+            <button type="button" class="register-close" @click="showRegisterModal = false">×</button>
           </div>
 
-          <div class="modal-body p-4">
-            
-            <div v-if="registerLoading" class="text-center py-5">
-              <div class="spinner-border text-primary"></div>
+          <div class="register-dialog-body">
+            <p class="register-description">
+              Count the cash in the drawer, then open the shift.
+              Cash sales after this count toward expected cash.
+            </p>
+
+            <label class="register-label">Opening cash</label>
+            <div class="register-input">
+              <span>KSh</span>
+              <input
+                type="number"
+                v-model.number="openingFloat"
+                placeholder="0"
+                min="1"
+              />
             </div>
 
-            <!-- OPEN REGISTER FORM -->
-            <div v-else-if="!register">
-              <div class="alert alert-warning border-0 small mb-4 d-flex align-items-center">
-                <i class="ri-information-fill fs-5 me-2"></i>
-                <span>Enter your starting cash to begin the shift.</span>
-              </div>
-              
-              <div class="mb-4">
-                <label class="form-label fw-semibold text-dark small mb-2">Starting Cash Float</label>
-                <div class="input-group input-group-lg">
-                  <span class="input-group-text bg-light border-secondary border-opacity-25 fw-bold">KSh</span>
-                  <input type="number" class="form-control bg-transparent border-secondary border-opacity-25 fw-bold" v-model.number="openingFloat" placeholder="0.00" min="1" />
-                </div>
-                <small class="text-secondary mt-2 d-block">Enter the total cash currently in the drawer.</small>
-              </div>
+            <button
+              class="register-primary"
+              @click="submitOpen"
+              :disabled="!openingFloat || openingFloat <= 0 || openingReg"
+            >
+              {{ openingReg ? 'Opening register...' : 'Open register' }}
+            </button>
 
-              <button class="btn btn-primary w-100 fw-bold py-3" @click="submitOpen" :disabled="!openingFloat || openingFloat <= 0 || openingReg">
-                {{ openingReg ? 'Starting...' : 'Start Shift' }}
-              </button>
-            </div>
-
-            <!-- CLOSE REGISTER FORM -->
-            <div v-else>
-              <div class="register-summary mb-4">
-                <div class="d-flex justify-content-between border-bottom py-3">
-                  <span class="text-secondary">Opening Float</span>
-                  <span class="fw-semibold text-dark">KSh {{ formatCurrency(register.opening_float) }}</span>
-                </div>
-                <div class="d-flex justify-content-between border-bottom py-3">
-                  <span class="text-secondary">Cash Sales (Net)</span>
-                  <span class="fw-semibold text-success">+ KSh {{ formatCurrency(register.cash_sales) }}</span>
-                </div>
-                <div class="d-flex justify-content-between border-bottom py-3">
-                  <span class="text-secondary">Cash Expenses</span>
-                  <span class="fw-semibold text-danger">- KSh {{ formatCurrency(register.cash_expenses) }}</span>
-                </div>
-                <div class="d-flex justify-content-between py-3">
-                  <span class="fw-bold text-dark">Expected in Drawer</span>
-                  <span class="fw-bold text-dark">KSh {{ formatCurrency(register.expected_cash) }}</span>
-                </div>
-              </div>
-
-              <div class="mb-4">
-                <label class="form-label fw-semibold text-dark small mb-2">Actual Cash Count</label>
-                <div class="input-group input-group-lg">
-                  <span class="input-group-text bg-light border-secondary border-opacity-25 fw-bold">KSh</span>
-                  <input type="number" class="form-control bg-transparent border-secondary border-opacity-25 fw-bold" v-model.number="closingCash" placeholder="0.00" min="0" />
-                </div>
-              </div>
-
-              <!-- Difference Calculation -->
-              <div v-if="closingCash !== null" class="register-difference mb-4 py-3 border-top border-bottom" :class="getDifferenceClass()">
-                <div class="d-flex justify-content-between align-items-center">
-                  <div>
-                    <div class="fw-bold text-uppercase small">{{ getDifferenceLabel() }}</div>
-                    <div class="small opacity-75" v-if="difference !== 0">
-                      {{ difference > 0 ? 'More cash than expected' : 'Less cash than expected' }}
-                    </div>
-                    <div class="small opacity-75" v-else>Perfect match!</div>
-                  </div>
-                  <div class="fs-4 fw-bold">
-                    {{ difference > 0 ? '+' : '' }}{{ formatCurrency(difference) }}
-                  </div>
-                </div>
-              </div>
-
-              <button class="btn btn-danger w-100 fw-bold py-3" @click="submitClose" :disabled="closingCash === null || closingReg">
-                {{ closingReg ? 'Closing...' : 'End Shift & Close Register' }}
-              </button>
-            </div>
-
+            <button class="register-secondary" @click="showRegisterModal = false">
+              Cancel
+            </button>
           </div>
-        </div>
+        </template>
+
+        <template v-else>
+          <div class="register-dialog-header">
+            <h4>Close the register</h4>
+            <button type="button" class="register-close" @click="showRegisterModal = false">×</button>
+          </div>
+
+          <div class="register-dialog-body">
+            <p class="register-description">
+              Expected cash is {{ 'KSh ' + formatCurrency(register.expected_cash) }}.
+              Count the drawer and save the difference.
+            </p>
+
+            <label class="register-label">Counted cash</label>
+            <div class="register-input">
+              <span>KSh</span>
+              <input
+                type="number"
+                v-model.number="closingCash"
+                placeholder="0"
+                min="0"
+              />
+            </div>
+
+            <div
+              v-if="closingCash !== null"
+              class="register-difference"
+              :class="getDifferenceClass()"
+            >
+              <div>
+                <strong>{{ getDifferenceLabel() }}</strong>
+                <small>
+                  {{ difference > 0 ? 'More cash than expected' : difference < 0 ? 'Less cash than expected' : 'Perfect match!' }}
+                </small>
+              </div>
+              <strong>
+                {{ difference > 0 ? '+' : '' }}KSh {{ formatCurrency(difference) }}
+              </strong>
+            </div>
+
+            <button
+              class="register-primary register-danger"
+              @click="submitClose"
+              :disabled="closingCash === null || closingCash < 0 || closingReg"
+            >
+              {{ closingReg ? 'Closing register...' : 'Close and save the count' }}
+            </button>
+
+            <button class="register-secondary" @click="showRegisterModal = false">
+              Cancel
+            </button>
+          </div>
+        </template>
       </div>
+    </div>
     </div>
   </div>
 </template>
