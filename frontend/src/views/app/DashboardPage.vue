@@ -425,14 +425,16 @@ const fetchStats = async () => {
   try {
     const res = await api.get(`/dashboard?date=${selectedDate.value}`)
     stats.value = res.data
-    await nextTick()
-    if (chartScroll.value) {
-      chartScroll.value.scrollLeft = chartScroll.value.scrollWidth
-    }
   } catch (err) {
     showAlert('Failed to load dashboard data.', 'danger')
   } finally {
     loading.value = false
+    await nextTick()
+    await nextTick()
+
+    if (chartScroll.value) {
+      chartScroll.value.scrollLeft = chartScroll.value.scrollWidth
+    }
   }
 }
 
