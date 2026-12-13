@@ -75,6 +75,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Customer QR orders: staff review
     Route::get('/customer-orders', [CustomerOrderController::class, 'index']);
+    Route::get('/customer-orders/accepted', [CustomerOrderController::class, 'accepted']);
     Route::post('/customer-orders/{order}/accept', [CustomerOrderController::class, 'accept']);
     Route::post('/customer-orders/{order}/reject', [CustomerOrderController::class, 'reject']);
 

@@ -17,6 +17,17 @@ class CustomerOrderController extends Controller
             ->get();
     }
 
+    public function accepted()
+    {
+        return Order::with('items.menuItem', 'user')
+            ->where('order_source', 'qr')
+            ->where('customer_order_status', 'accepted')
+            ->where('status', 'held')
+            ->whereNull('paid_at')
+            ->orderBy('created_at')
+            ->get();
+    }
+
     public function accept(Order $order)
     {
         return DB::transaction(function () use ($order) {
