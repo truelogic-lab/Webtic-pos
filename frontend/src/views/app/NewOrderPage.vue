@@ -60,7 +60,7 @@
             :key="product.id"
             class="product-item"
             :class="{ unavailable: getAvailableStock(product) === 0 }"
-            :disabled="getAvailableStock(product) === 0"
+            :disabled="getAvailableStock(product) === 0 || !!customerOrder"
             @click="addToCart(product)"
           >
             <svg class="product-edge-animation" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -106,11 +106,11 @@
       <div class="order-header">
         <div>
           <p class="eyebrow">CHECKOUT</p>
-          <h2>Current order</h2>
+          <h2>{{ customerOrder ? `Order for ${customerOrder.customer_name}` : "Current order" }}</h2>
         </div>
         <button
           class="clear-button"
-          :disabled="cart.length === 0"
+          :disabled="cart.length === 0 || !!customerOrder"
           @click="clearCart"
         >Clear order</button>
       </div>
@@ -137,15 +137,15 @@
               <strong>{{ item.name }}</strong>
               <span>KSh {{ Number(item.price).toLocaleString('en-KE') }}</span>
               <div class="quantity-control">
-                <button @click="updateQty(item, -1)" aria-label="Decrease quantity">−</button>
+                <button :disabled="!!customerOrder" @click="updateQty(item, -1)" aria-label="Decrease quantity">−</button>
                 <span>{{ item.qty }}</span>
-                <button @click="updateQty(item, 1)" aria-label="Increase quantity">+</button>
+                <button :disabled="!!customerOrder" @click="updateQty(item, 1)" aria-label="Increase quantity">+</button>
               </div>
             </div>
 
             <div class="cart-item-total">
               <strong>KSh {{ (item.price * item.qty).toLocaleString('en-KE') }}</strong>
-              <button @click="removeFromCart(index)" aria-label="Remove item">
+              <button :disabled="!!customerOrder" @click="removeFromCart(index)" aria-label="Remove item">
                 <i class="ri-delete-bin-line"></i>
               </button>
             </div>
@@ -269,7 +269,7 @@
           <button
             class="hold-button"
             @click="holdOrder"
-            :disabled="cart.length === 0 || holding"
+            :disabled="cart.length === 0 || holding || !!customerOrder"
           >{{ holding ? 'Holding...' : 'Hold order' }}</button>
 
           <button
@@ -392,11 +392,12 @@ import { useAlert } from '../../composables/useAlert'
 import { useSettings } from '../../composables/useSettings'
 import { Html5Qrcode } from 'html5-qrcode'
 import bwipjs from 'bwip-js'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 const { showAlert } = useAlert()
 const { settings } = useSettings()
 const route = useRoute()
+const router = useRouter()
 
 const categories = ref<any[]>([])
 const selectedCategory = ref('All')
@@ -412,6 +413,7 @@ const loading = ref(false)
 const holding = ref(false)
 const showReceipt = ref(false)
 const receipt = ref<any>({})
+const customerOrder = ref<any | null>(null)
 const orderQrToken = ref('')
 
 const receiptQrImage = computed(() => {
@@ -496,17 +498,27 @@ const loadAcceptedCustomerOrder = async () => {
   if (!orderId) return
 
   try {
-    const response = await api.get(`/customer-orders/${encodeURIComponent(String(orderId))}`)
+    const response = await api.get(
+      `/customer-orders/${encodeURIComponent(String(orderId))}`
+    )
+
     const order = response.data
+    customerOrder.value = order
 
-    receipt.value = {
-      ...order,
-      customer_order_status: order.customer_order_status,
-      payment_method: 'Not paid',
-      items: order.items || []
-    }
+    cart.value = (order.items || []).map((item: any) => ({
+      ...(item.menu_item || {}),
+      id: item.menu_item_id,
+      name: item.menu_item?.name || 'Product',
+      price: Number(item.price),
+      qty: Number(item.quantity),
+      image_path: item.menu_item?.image_path || null,
+      image_url: item.menu_item?.image_url || null
+    }))
 
-    showReceipt.value = true
+    paymentMethod.value = 'cash'
+    cashReceived.value = null
+    mpesaNumber.value = ''
+    showReceipt.value = false
   } catch (error: any) {
     showAlert(
       error.response?.data?.message || 'Could not load the accepted customer order.',
@@ -518,9 +530,18 @@ const loadAcceptedCustomerOrder = async () => {
 onMounted(async () => {
   loadOrderQrToken()
 
-  const savedCart = localStorage.getItem('webtic_cart')
-  if (savedCart) { try { cart.value = JSON.parse(savedCart) } catch (e) { cart.value = [] } }
-  fetchData()
+  if (route.query.customerOrderId) {
+    cart.value = []
+    localStorage.removeItem('webtic_cart')
+  } else {
+    const savedCart = localStorage.getItem('webtic_cart')
+    if (savedCart) {
+      try { cart.value = JSON.parse(savedCart) }
+      catch (e) { cart.value = [] }
+    }
+  }
+
+  await fetchData()
 
   if (route.query.customerOrderId) {
     await loadAcceptedCustomerOrder()
@@ -551,8 +572,12 @@ const filteredProducts = computed(() => {
   })
 })
 
-const subtotal = computed(() => cart.value.reduce((sum, item) => sum + (item.price * item.qty), 0))
+const subtotal = computed(() => customerOrder.value
+  ? Number(customerOrder.value.subtotal)
+  : cart.value.reduce((sum, item) => sum + (item.price * item.qty), 0))
 const tax = computed(() => {
+  if (customerOrder.value) return Number(customerOrder.value.tax)
+
   const rate = Number(settings.tax_rate) || 0
   const base = subtotal.value
 
@@ -563,9 +588,11 @@ const tax = computed(() => {
   return Number((base * rate / 100).toFixed(2))
 })
 
-const total = computed(() => settings.tax_inclusive
-  ? subtotal.value
-  : subtotal.value + tax.value
+const total = computed(() => customerOrder.value
+  ? Number(customerOrder.value.total)
+  : settings.tax_inclusive
+    ? subtotal.value
+    : subtotal.value + tax.value
 )
 
 const changeDue = computed(() => {
@@ -581,6 +608,7 @@ const canCheckout = computed(() => {
 })
 
 const addToCart = (product: any) => {
+  if (customerOrder.value) return
   if (getAvailableStock(product) <= 0) { showAlert(`Out of stock for ${product.name}`, 'danger'); return }
   const existing = cart.value.find(item => item.id === product.id)
   if (existing) { existing.qty++; showAlert(`Added another ${product.name}`, 'success') }
@@ -609,12 +637,22 @@ const handleBarcodeEnter = () => {
 }
 
 const updateQty = (item: any, amount: number) => {
+  if (customerOrder.value) return
   if (amount > 0 && getAvailableStock(item) <= 0) { showAlert(`No more stock available for ${item.name}`, 'danger'); return }
   item.qty += amount; if (item.qty <= 0) removeFromCart(cart.value.indexOf(item))
 }
 
-const removeFromCart = (index: number) => { cart.value.splice(index, 1) }
-const clearCart = () => { cart.value = []; cashReceived.value = null; mpesaNumber.value = ''; localStorage.removeItem('webtic_cart') }
+const removeFromCart = (index: number) => {
+  if (customerOrder.value) return
+  cart.value.splice(index, 1)
+}
+const clearCart = () => {
+  cart.value = []
+  customerOrder.value = null
+  cashReceived.value = null
+  mpesaNumber.value = ''
+  localStorage.removeItem('webtic_cart')
+}
 
 const closeBarcodeScanner = async () => {
   showBarcodeScanner.value = false
@@ -704,9 +742,38 @@ const holdOrder = async () => {
 }
 
 const checkout = async () => {
-  if (!canCheckout.value) return
+  if (!canCheckout.value || loading.value) return
+
   loading.value = true
+
   try {
+    if (customerOrder.value) {
+      const orderId = customerOrder.value.id
+
+      const response = await api.post(
+        `/customer-orders/${encodeURIComponent(String(orderId))}/checkout`,
+        {
+          payment_method: paymentMethod.value,
+          cash_received: paymentMethod.value === 'cash' ? cashReceived.value : null,
+          mpesa_number: paymentMethod.value === 'mpesa' ? mpesaNumber.value : null
+        }
+      )
+
+      const completedOrder = response.data.order
+
+      receipt.value = {
+        ...completedOrder,
+        items: completedOrder.items || []
+      }
+
+      showReceipt.value = true
+      clearCart()
+      await router.replace({ name: 'new-order' })
+      fetchData()
+      return
+    }
+
+    // Existing normal POS checkout remains unchanged.
     const res = await api.post('/orders', {
       items: cart.value.map(i => ({ menu_item_id: i.id, quantity: i.qty, price: i.price })),
       payment_method: paymentMethod.value,
@@ -715,13 +782,19 @@ const checkout = async () => {
       table_number: tableNumber.value,
       status: 'completed',
     })
+
     receipt.value = res.data
     showReceipt.value = true
     clearCart()
     fetchData()
   } catch (err: any) {
-    showAlert(err.response?.data?.message || 'Failed to process order. Check your connection.', 'danger')
-  } finally { loading.value = false }
+    showAlert(
+      err.response?.data?.message || 'Failed to process order. Check your connection.',
+      'danger'
+    )
+  } finally {
+    loading.value = false
+  }
 }
 
 const printReceipt = () => window.print()
