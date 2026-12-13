@@ -99,6 +99,8 @@
         </div>
       </section>
 
+    </div>
+
     <!-- Transaction modal -->
     <div v-if="activeForm" class="modal-backdrop" @click.self="closeForm">
       <section class="transaction-modal">
@@ -281,8 +283,8 @@
           <div v-if="activeForm !== 'Journal entry'" class="journal-preview">
             <span>Journal that will post</span>
             <div v-if="activeForm === 'Transfer'">
-              <p>{{ form.fromAccount || 'Source account' }} — Debit</p>
-              <p>{{ form.toAccount || 'Destination account' }} — Credit</p>
+              <p>{{ form.toAccount || 'Destination account' }} — Debit</p>
+              <p>{{ form.fromAccount || 'Source account' }} — Credit</p>
               <strong>{{ format(Number(form.amount) || 0) }}</strong>
             </div>
             <div v-else-if="activeForm === 'Owner equity'">
@@ -334,7 +336,10 @@ const moneyAccounts = ref<any[]>([])
 const chartAccounts = ref<any[]>([])
 
 const revenueAccounts = computed(() =>
-  chartAccounts.value.filter(account => account.type === 'revenue')
+  chartAccounts.value.filter(account =>
+    account.type === 'revenue' &&
+    !/sales returns|sales return|returns inward/i.test(account.name || '')
+  )
 )
 const expenseAccounts = computed(() =>
   chartAccounts.value.filter(account => account.type === 'expense')
@@ -644,8 +649,6 @@ onMounted(() => {
 .post-action{display:inline-flex;align-items:center;gap:11px;min-height:53px;padding:0 18px;border:1px solid #a8e5e1;border-radius:10px;background:#e8faf9;color:#0bb5af;font-weight:650}
 .post-action i{font-size:20px}
 .post-action.primary{border-color:#0bbdb7;background:#0bbdb7;color:white}
-.recent-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:23px}
-.recent-heading h3{margin:0;color:#202d33;font-size:20px;font-weight:750;letter-spacing:-.3px}
 .recent-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:17px}
 .recent-heading h3{margin:0;color:#263238;font-size:18px;font-weight:650;letter-spacing:-.3px}
 .recent-heading p{margin:5px 0 0;color:#899499;font-size:12px}
@@ -718,7 +721,6 @@ onMounted(() => {
  .postings-table{min-width:720px}
  .postings-table th{padding:0 13px}
  .postings-table td{padding:12px 13px}
- .recent-footer{font-size:10px}
  .transaction-modal{max-height:94vh}
  .modal-body{padding:15px}
  .journal-line{grid-template-columns:minmax(110px,1fr) minmax(65px,.6fr) minmax(65px,.55fr) 20px;gap:5px}
