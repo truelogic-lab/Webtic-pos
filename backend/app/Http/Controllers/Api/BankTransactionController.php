@@ -350,7 +350,7 @@ class BankTransactionController extends Controller
             $journalService,
             $lines
         ) {
-            $reference = $data['reference'] ?: (
+            $reference = ($data['reference'] ?? null) ?: (
                 'BT-' . Str::upper(Str::random(14))
             );
 
