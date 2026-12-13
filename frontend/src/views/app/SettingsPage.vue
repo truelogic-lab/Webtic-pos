@@ -89,21 +89,6 @@
             </div>
 
             <div class="col-12">
-              <div class="form-check form-switch mb-2">
-                <input class="form-check-input" type="checkbox" id="receiptQr" v-model="settings.receipt_show_qr" />
-                <label class="form-check-label" for="receiptQr">Print QR code</label>
-              </div>
-              <label class="form-label fw-semibold small text-secondary">QR Code Content</label>
-              <textarea
-                class="form-control"
-                rows="2"
-                v-model="settings.receipt_qr_content"
-                placeholder="Enter your website URL, social page or business information"
-              ></textarea>
-              <small class="text-secondary">This content will be encoded in the QR code printed on receipts.</small>
-            </div>
-
-            <div class="col-12">
               <label class="form-label fw-semibold small text-secondary">Receipt Footer</label>
               <textarea class="form-control" rows="2" v-model="settings.receipt_footer"></textarea>
             </div>
