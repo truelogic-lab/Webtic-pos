@@ -17,6 +17,11 @@ class FinancialAccountController extends Controller
         'other' => ['parent' => '1170', 'type' => 'asset', 'subtype' => 'current_asset', 'normal' => 'debit'],
     ];
 
+    private const MOBILE_PROVIDERS = [
+        'Safaricom M-Pesa',
+        'Airtel Money',
+    ];
+
     public function index()
     {
         $accounts = DB::table('financial_accounts as fa')
@@ -29,6 +34,8 @@ class FinancialAccountController extends Controller
                 'fa.name',
                 'fa.institution',
                 'fa.account_reference',
+                'fa.currency_code',
+                'fa.opening_balance',
                 'fa.allow_overdraft',
                 'fa.overdraft_limit',
                 'fa.overdraft_account_id',
@@ -54,14 +61,26 @@ class FinancialAccountController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'institution' => ['nullable', 'string', 'max:255'],
             'account_reference' => ['nullable', 'string', 'max:255'],
+            'currency_code' => ['sometimes', 'required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'opening_balance' => ['sometimes', 'numeric', 'min:0', 'max:999999999999'],
             'allow_overdraft' => ['sometimes', 'boolean'],
             'overdraft_limit' => ['sometimes', 'numeric', 'min:0', 'max:999999999999'],
         ]);
 
+        $type = $validated['account_type'];
+        $institution = $validated['institution'] ?? null;
+
+        if ($type === 'mpesa' && !in_array($institution, self::MOBILE_PROVIDERS, true)) {
+            throw ValidationException::withMessages([
+                'institution' => 'Select Safaricom M-Pesa or Airtel Money.',
+            ]);
+        }
+
         $allowOverdraft = (bool) ($validated['allow_overdraft'] ?? false);
         $overdraftLimit = (float) ($validated['overdraft_limit'] ?? 0);
+        $openingBalance = (float) ($validated['opening_balance'] ?? 0);
 
-        if ($validated['account_type'] !== 'bank' && ($allowOverdraft || $overdraftLimit > 0)) {
+        if ($type !== 'bank' && ($allowOverdraft || $overdraftLimit > 0)) {
             throw ValidationException::withMessages([
                 'allow_overdraft' => 'Overdrafts are only available for bank accounts.',
             ]);
@@ -70,6 +89,12 @@ class FinancialAccountController extends Controller
         if (!$allowOverdraft && $overdraftLimit > 0) {
             throw ValidationException::withMessages([
                 'overdraft_limit' => 'Enable overdraft before setting an overdraft limit.',
+            ]);
+        }
+
+        if ($openingBalance > 0) {
+            throw ValidationException::withMessages([
+                'opening_balance' => 'Opening balance posting is not enabled yet. Use zero until the balanced opening journal workflow is connected.',
             ]);
         }
 
@@ -142,12 +167,14 @@ class FinancialAccountController extends Controller
                 ]);
             }
 
-            $id = DB::table('financial_accounts')->insertGetId([
+            return DB::table('financial_accounts')->insertGetId([
                 'account_id' => $ledgerId,
                 'account_type' => $validated['account_type'],
                 'name' => $validated['name'],
                 'institution' => $validated['institution'] ?? null,
                 'account_reference' => $validated['account_reference'] ?? null,
+                'currency_code' => $validated['currency_code'] ?? 'KES',
+                'opening_balance' => 0,
                 'allow_overdraft' => $allowOverdraft,
                 'overdraft_limit' => $overdraftLimit,
                 'overdraft_account_id' => $overdraftAccountId,
@@ -155,8 +182,6 @@ class FinancialAccountController extends Controller
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-
-            return $id;
         });
 
         return response()->json([
@@ -173,6 +198,7 @@ class FinancialAccountController extends Controller
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'institution' => ['sometimes', 'nullable', 'string', 'max:255'],
             'account_reference' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'currency_code' => ['sometimes', 'required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'allow_overdraft' => ['sometimes', 'boolean'],
             'overdraft_limit' => ['sometimes', 'numeric', 'min:0', 'max:999999999999'],
         ]);
@@ -185,6 +211,16 @@ class FinancialAccountController extends Controller
 
             if (!$account) {
                 abort(404, 'Financial account not found.');
+            }
+
+            if (
+                $account->account_type === 'mpesa' &&
+                array_key_exists('institution', $validated) &&
+                !in_array($validated['institution'], self::MOBILE_PROVIDERS, true)
+            ) {
+                throw ValidationException::withMessages([
+                    'institution' => 'Select Safaricom M-Pesa or Airtel Money.',
+                ]);
             }
 
             $allowOverdraft = (bool) ($validated['allow_overdraft'] ?? $account->allow_overdraft);
@@ -237,6 +273,7 @@ class FinancialAccountController extends Controller
                 'name',
                 'institution',
                 'account_reference',
+                'currency_code',
             ]));
 
             $changes['allow_overdraft'] = $allowOverdraft;
@@ -251,6 +288,15 @@ class FinancialAccountController extends Controller
                     ->where('id', $overdraftId)
                     ->update([
                         'name' => $validated['name'] . ' - Overdraft',
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            if (isset($validated['name'])) {
+                DB::table('chart_of_accounts')
+                    ->where('id', $account->account_id)
+                    ->update([
+                        'name' => $validated['name'],
                         'updated_at' => now(),
                     ]);
             }
@@ -342,6 +388,7 @@ class FinancialAccountController extends Controller
 
         $codes = DB::table('chart_of_accounts')
             ->where('code', 'like', $prefix . '%')
+            ->lockForUpdate()
             ->pluck('code');
 
         $next = 1;
