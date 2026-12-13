@@ -17,7 +17,9 @@ class InventoryController extends Controller
             // 1. Calculate how many of this item sold in the last 30 days
             $soldLast30Days = OrderItem::where('menu_item_id', $item->id)
                 ->whereHas('order', function($q) {
-                    $q->where('created_at', '>=', now()->subDays(30));
+                    $q->where('created_at', '>=', now()->subDays(30))
+                      ->where('status', 'completed')
+                      ->whereNotNull('paid_at');
                 })->sum('quantity');
 
             // 2. Calculate Average Daily Sales (Velocity)
