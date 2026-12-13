@@ -65,6 +65,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/units', [UnitController::class, 'index']);
     Route::get('/tables', [RestaurantTableController::class, 'index']);
     Route::get('/settings', [SettingController::class, 'show']);
+    Route::get('/settings/order-token', [SettingController::class, 'publicOrderQr']);
 
     // Orders: anyone can create and view their own, only admin can list all
     Route::post('/orders', [OrderController::class, 'store']);
