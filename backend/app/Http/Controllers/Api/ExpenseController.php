@@ -8,6 +8,7 @@ use App\Models\Register;
 use App\Services\Accounting\JournalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ExpenseController extends Controller
@@ -85,8 +86,68 @@ class ExpenseController extends Controller
 
     public function destroy(Expense $expense)
     {
-        return response()->json([
-            'message' => 'Expenses with posted journal entries cannot be deleted. Reverse the journal entry instead.',
-        ], 422);
+        return DB::transaction(function () use ($expense) {
+            $expense = Expense::whereKey($expense->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $entry = DB::table('journal_entries')
+                ->where('source_type', 'expense')
+                ->where('source_id', $expense->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($entry && $entry->status === 'posted') {
+                $lines = DB::table('journal_entry_lines')
+                    ->where('journal_entry_id', $entry->id)
+                    ->get();
+
+                if ($lines->count() < 2) {
+                    abort(422, 'The expense journal entry cannot be reversed because its accounting lines are incomplete.');
+                }
+
+                $reversalId = DB::table('journal_entries')->insertGetId([
+                    'reference' => 'REV-' . Str::upper(Str::random(12)),
+                    'entry_date' => now()->toDateString(),
+                    'description' => 'Reversal of ' . $entry->reference . ' - deleted expense',
+                    'source_type' => 'journal_reversal',
+                    'source_id' => $entry->id,
+                    'status' => 'posted',
+                    'created_by' => auth()->id(),
+                    'posted_at' => now(),
+                    'notes' => 'Expense deleted by administrator.',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                foreach ($lines as $line) {
+                    DB::table('journal_entry_lines')->insert([
+                        'journal_entry_id' => $reversalId,
+                        'account_id' => $line->account_id,
+                        'debit' => $line->credit,
+                        'credit' => $line->debit,
+                        'description' => 'Reversal: ' . ($line->description ?? ''),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                DB::table('journal_entries')
+                    ->where('id', $entry->id)
+                    ->update([
+                        'status' => 'reversed',
+                        'reversed_entry_id' => $reversalId,
+                        'updated_at' => now(),
+                    ]);
+            } elseif ($entry && $entry->status !== 'reversed') {
+                abort(422, 'This expense has an accounting entry that cannot be safely deleted.');
+            }
+
+            $expense->delete();
+
+            return response()->json([
+                'message' => 'Expense deleted and its accounting entry reversed successfully.',
+            ]);
+        });
     }
 }
