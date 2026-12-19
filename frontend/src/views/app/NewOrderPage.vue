@@ -274,11 +274,17 @@
 
           <button
             class="pay-button"
+            :class="{ 'is-loading': loading, 'is-success': showReceipt }"
             @click="checkout"
             :disabled="!canCheckout || loading"
+            :aria-busy="loading"
           >
-            {{ loading ? 'Processing...' : 'Complete payment' }}
-            <i class="ri-arrow-right-line"></i>
+            <span v-if="loading" class="pay-spinner"></span>
+            <i v-else-if="showReceipt" class="ri-check-line pay-success-icon"></i>
+            <span v-else class="pay-button-content">
+              Complete payment
+              <i class="ri-arrow-right-line"></i>
+            </span>
           </button>
         </div>
       </div>
@@ -1672,13 +1678,78 @@ onUnmounted(() => {
 }
 
 .pay-button {
+  position: relative;
+  min-height: 46px !important;
+  overflow: hidden;
   border: 1px solid #078da2;
+  border-radius: 7px !important;
   background: #078da2;
   color: #fff;
+  transition: transform .2s ease, background .2s ease,
+              box-shadow .2s ease;
 }
 
 .pay-button:hover:not(:disabled) {
+  transform: translateY(-2px);
   background: #087c8e;
+  box-shadow: 0 7px 18px rgba(7, 141, 162, .2);
+}
+
+.pay-button:active:not(:disabled) {
+  transform: scale(.97);
+}
+
+.pay-button-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.pay-spinner {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: pay-spin .7s linear infinite;
+}
+
+.pay-button.is-loading {
+  background: #087c8e;
+  cursor: wait;
+}
+
+.pay-button.is-success {
+  border-color: #16a34a;
+  background: #16a34a;
+}
+
+.pay-success-icon {
+  font-size: 23px;
+  animation: pay-success .3s ease both;
+}
+
+@keyframes pay-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pay-success {
+  from { opacity: 0; transform: scale(.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pay-button,
+  .pay-success-icon {
+    animation: none;
+    transition: none;
+  }
+
+  .pay-spinner {
+    animation: none;
+  }
 }
 
 .checkout-actions button:disabled {
